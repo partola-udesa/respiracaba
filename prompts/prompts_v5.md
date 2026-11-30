@@ -74,3 +74,10 @@ Reglas: español rioplatense, tuteando, sin tecnicismos. No escribas el número 
 
 RESPUESTAS: ${JSON con pregunta → respuesta}
 ```
+
+## 5. Dictado con Whisper (`tarea: "transcribir"`) — sin prompt
+
+- **Pantalla:** comentario al terminar la corrida, cuando el navegador no tiene dictado o falla. Se llama desde `conectarDictado` en `app/app.js` (v18).
+- **Qué manda la página:** `{ "tarea": "transcribir", "audio": "<base64>", "tipo": "audio/webm" | "audio/mp4" }`. El servidor lo pasa a `https://api.groq.com/openai/v1/audio/transcriptions` con `model` = `whisper-large-v3-turbo` (o `GROQ_MODEL_VOZ`), `language` = `es`, y devuelve `{ "texto": "…" }`.
+- **Límites:** 3 MB de audio (~3 minutos); la página corta la grabación a los 2 minutos. El audio no se guarda.
+

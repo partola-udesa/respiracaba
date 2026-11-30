@@ -161,7 +161,7 @@ Buscar `[API IA]` en `app/`. Los prompts están en `app/api/ia.js` y documentado
 | Detalle → "Preguntale a RESPIRA" | Chat sobre el recorrido elegido, comparando con los otros dos (tarea `chat`) | Funciona |
 | "Tu experiencia" | Lo que el runner responde ajusta los pesos del algoritmo y se manda a la IA como `aprendizaje` (sin llamada propia) | Funciona |
 | Comentario → tarea `experiencia` | Detectar quejas fuera de las preferencias ("había mucha gente") | Fuera de alcance (ver `decisiones.md`) |
-| Micrófono → tarea `transcribir` | Dictado con Whisper para navegadores sin dictado | Fuera de alcance: se usa el dictado del navegador |
+| Comentario → micrófono (tarea `transcribir`) | Dictado por voz: primero el del navegador; si no lo tiene o falla (Chrome en iPhone, navegadores dentro de otras apps), la app graba el audio y lo pasa a texto con Whisper en Groq (`whisper-large-v3-turbo`). El audio no se guarda. | Funciona |
 | `app/ia.js` / `app/api/ia.js` | Cliente y función del servidor (clave, prompts, límites y revisión de lo que devuelve la IA) | Funciona |
 
 Si la IA no responde (sin clave, sin conexión o demasiadas consultas), la app sigue andando: los recorridos muestran el resumen automático, la búsqueda avisa que se complete a mano y el chat muestra el error.

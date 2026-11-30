@@ -9,6 +9,14 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Alternativa descartada:** …
 -->
 
+## 2026-11-30 — v18 en app/: dictado con Whisper, programar hasta 15 días, inicio y fin del challenge
+- **Qué (dictado):** el micrófono del comentario usa primero el dictado del navegador y, si no lo tiene o falla (Chrome en iPhone, navegadores dentro de otras apps, dictado de iOS apagado), graba el audio y lo pasa a texto con Whisper en Groq (tarea `transcribir`, `whisper-large-v3-turbo`, misma `GROQ_API_KEY`). El audio no se guarda.
+- **Por qué (dictado):** en el celular el micrófono no andaba en muchos casos. Se revierte lo decidido el 3/11/2026 ("Whisper fuera de alcance"): el dictado del navegador alcanzaba en la compu, pero no en el celular.
+- **Qué (programar):** la fecha va de hoy a dentro de 15 días y se piden a Open-Meteo los días de pronóstico hasta la salida (antes siempre 3: a 4 días o más quedaba sin clima ni viento, sin aviso). Si no hay pronóstico, el detalle lo dice.
+- **Qué (inicio y challenge):** el challenge tiene un ícono de corredor; en el inicio, "Tus recorridas" y "Respira challenge" van lado a lado con el mismo peso. Al terminar la palabra (o correr un dibujo) aparece "¡Terminaste el challenge!" con la palabra, el mapa y los datos.
+- **Pendiente:** el tránsito todavía no cambia con la hora de la salida (el dataset de colectivos tiene franjas: usarlo implica volver a generar la red).
+- **Detalle:** readme de `diseno/prototipos/prototipo_funcional_v18/`.
+
 ## 2026-11-30 — v16 y v17 en app/: nivel con preguntas, terreno y subidas, opciones como Google Maps y dibujo en el challenge
 - **Qué (perfil y nivel):** el perfil ya no pide edad, altura ni peso. El nivel sale de cinco preguntas (frecuencia, aguante, antigüedad, otra actividad física y por dónde corre), con "No sé" en cada una: la IA estima un número de 1 a 10 (tarea `nivel`) y la app lo pasa a principiante (1–3), intermedio (4–7) o avanzado (8–10). Si la IA no responde, una suma fija. Con "No sé" en frecuencia y aguante, 3 como máximo; en una de las dos, 7.
 - **Qué (terreno):** el nivel filtra el terreno (`NIVEL_A_RECORRIDO` en `datos.js`): el principiante no va por tierra, pasto ni adoquín (terreno ≥ 60), se acerca a circuitos donde suelen correr runners (lista curada por el equipo) y evita subidas; el intermedio, menos estricto; el avanzado, sin límite.
