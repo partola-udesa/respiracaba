@@ -581,7 +581,8 @@
 
   // evitar: lugares de las otras letras de la palabra. En toda la Ciudad, entre los lugares donde la letra se lee
   // bien, se prefieren los que quedan a más de 1,5 km de las otras: la palabra recorre varios barrios.
-  async function armarLetra({ trazos, zona = null, fijo = null, proporcion = 0.7, factores = [], nocturno = false, pesos = {}, evitar = [] }) {
+  // v16 · altos: para un dibujo del runner, los dos tamaños a probar (alto de la figura en metros, según los km que pidió)
+  async function armarLetra({ trazos, zona = null, fijo = null, proporcion = 0.7, factores = [], nocturno = false, pesos = {}, evitar = [], altos = null }) {
     await cargar();
     const pref = puntajePreferencias(factores, nocturno, pesos), lambda = 0.35;
     const diagonal = trazos.some(t => t.some((p, i) => i && Math.abs(p[0] - t[i - 1][0]) > 0.05 && Math.abs(p[1] - t[i - 1][1]) > 0.05));
@@ -592,7 +593,7 @@
     }
     if (!elegido) {
       // Las letras con diagonales van más grandes: el "serrucho" de la grilla queda más fino y la letra se lee mejor
-      const ALTOS = diagonal ? [950, 1150] : [700, 900], prueba = [];
+      const ALTOS = altos || (diagonal ? [950, 1150] : [700, 900]), prueba = [];
       // Pasada rápida: todos los lugares, un tamaño, giro de la grilla (y otros tres giros si la letra tiene diagonales)
       for (const n of candidatos(zona)) {
         const g = rumboLocal(n) * Math.PI / 180, giros = diagonal ? [g, g + Math.PI / 4, g + Math.PI / 8, g - Math.PI / 8] : [g];

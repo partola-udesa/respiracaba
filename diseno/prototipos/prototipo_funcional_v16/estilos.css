@@ -798,6 +798,31 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .menu.abierto .menu__nivel .regla-nivel__linea { stroke-dasharray: 1; animation: trazar-regla 1s .15s var(--curva) both; }
 .menu.abierto .menu__nivel .regla-nivel__punto { animation: aparecer .4s .8s var(--curva) both; }
 
+/* v16 · rama challenge-dibujo: dibujá una figura con el dedo y la app la arma con calles reales */
+#challenge:not(.modo-dibujo) .solo-dibujo, #challenge.modo-dibujo .solo-palabra { display: none !important; }
+#challenge-modos { align-self: flex-start; }
+.dibujo { display: flex; flex-direction: column; gap: var(--e12); }
+.dibujo__lienzo { position: relative; aspect-ratio: 1 / 1; max-height: 52vh; border-radius: var(--radio-tarjeta); background: #fff;
+  border: 1.5px dashed var(--campo-borde); overflow: hidden;
+  background-image: linear-gradient(var(--linea) 1px, transparent 1px), linear-gradient(90deg, var(--linea) 1px, transparent 1px); background-size: 28px 28px; }
+.dibujo__lienzo canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.dibujo__pista { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font-size: 14px; color: var(--texto-3); pointer-events: none; }
+.dibujo__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e8); }
+.dibujo__acciones .chip { min-height: 36px; font-size: 13px; }
+.dibujo__km { margin-left: auto; }
+.dibujo__km .segmento { min-height: 32px; padding: 0 10px; font-size: 13px; }
+.dibujo__km .segmento[aria-pressed="true"]::before { display: none; }
+.dibujo-resultado { display: flex; flex-direction: column; gap: var(--e8); animation: aparecer .3s var(--curva); }
+.dibujo-resultado__fila { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e12); }
+.dibujo-resultado__caja { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.dibujo-resultado__caja > span { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: var(--radio-m); overflow: hidden; background: #fff; border: 1px solid var(--vidrio-borde); }
+#dibujo-tuyo svg { width: 100%; height: 100%; }   /* solo el dibujo: el mapa de al lado usa su propio svg (Leaflet) */
+/* el mapa se gira para que la figura quede derecha: va adentro de un marco con tamaño (como .letra__mapa) */
+.dibujo-resultado__mapa { position: absolute; inset: 0; }
+#dibujo-tuyo polyline { fill: none; stroke: var(--acento-tinta); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.dibujo-resultado__caja figcaption { font-size: 12px; font-weight: 600; color: var(--texto-2); text-align: center; }
+.dibujo-resultado__datos { margin: 0; font-size: 14px; color: var(--texto-1); text-align: center; font-variant-numeric: tabular-nums; }
+
 /* ---------- 26. v13 · PANTALLAS DE "RESPIRA FINAL?" AL DETALLE ----------
    Valores tomados de los frames 03, 05c, 06, 08, 09a/b, 11, 12, 13 y 14 (Figma `respiracaba`). */
 .cuerpo, .cuerpo--oscuro { color: var(--texto-1); }

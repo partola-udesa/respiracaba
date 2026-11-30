@@ -244,15 +244,37 @@
 <section class="pantalla" id="challenge" data-encabezado hidden>
   <div class="contenido">
     <div class="encabezado">
-      <h1 class="titulo">Escribí una palabra corriendo</h1>
-      <p class="cuerpo cuerpo--oscuro">Un recorrido por cada letra, una por día.</p>
+      <h1 class="titulo" id="challenge-titulo">Escribí una palabra corriendo</h1>
+      <p class="cuerpo cuerpo--oscuro" id="challenge-bajada">Un recorrido por cada letra, una por día.</p>
     </div>
-    <label class="campo-palabra">
+    <!-- v16 (rama challenge-dibujo): además de la palabra, se puede dibujar una figura con el dedo -->
+    <div class="segmentos" id="challenge-modos" role="group" aria-label="Qué querés dibujar corriendo">
+      <button class="segmento" type="button" data-modo="palabra" aria-pressed="true">Palabra</button>
+      <button class="segmento" type="button" data-modo="dibujo" aria-pressed="false">Dibujo</button>
+    </div>
+    <div class="dibujo solo-dibujo">
+      <div class="dibujo__lienzo">
+        <canvas id="lienzo" aria-label="Lienzo para dibujar la figura con el dedo"></canvas>
+        <p class="dibujo__pista" id="lienzo-pista">Dibujá acá con el dedo</p>
+      </div>
+      <div class="dibujo__acciones">
+        <button class="chip" type="button" id="dibujo-deshacer">Deshacer</button>
+        <button class="chip" type="button" id="dibujo-borrar">Borrar</button>
+        <div class="segmentos dibujo__km" id="dibujo-km" role="group" aria-label="Largo del recorrido">
+          <button class="segmento" type="button" data-km="2" aria-pressed="false">2 km</button>
+          <button class="segmento" type="button" data-km="3" aria-pressed="true">3 km</button>
+          <button class="segmento" type="button" data-km="5" aria-pressed="false">5 km</button>
+          <button class="segmento" type="button" data-km="8" aria-pressed="false">8 km</button>
+        </div>
+      </div>
+      <p class="nota">Las líneas rectas se leen mejor: las calles son una grilla.</p>
+    </div>
+    <label class="campo-palabra solo-palabra">
       <span class="sr">Tu palabra</span>
       <input id="palabra" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TU PALABRA">
       <span class="campo-palabra__cuenta" id="cuenta-letras">0/8</span>
     </label>
-    <div class="sugerencias-palabra">
+    <div class="sugerencias-palabra solo-palabra">
       <span class="chico chico--oscuro">Probá:</span>
       <div class="sugerencias-palabra__lista" id="palabras-sugeridas"></div>
     </div>
@@ -268,15 +290,23 @@
       <ul class="sugerencias" id="zona-sugerencias" role="listbox" hidden></ul>
     </div>
     <p class="nota" id="zona-texto"></p>
-    <div class="letras" id="letras" aria-live="polite"></div>
-    <section class="palabra-ciudad" id="palabra-ciudad" aria-label="Tu palabra en la Ciudad" hidden>
+    <section class="dibujo-resultado solo-dibujo" id="dibujo-resultado" aria-live="polite" hidden>
+      <div class="dibujo-resultado__fila">
+        <figure class="dibujo-resultado__caja"><span id="dibujo-tuyo"></span><figcaption>Tu dibujo</figcaption></figure>
+        <figure class="dibujo-resultado__caja"><span class="dibujo-resultado__marco"><span class="dibujo-resultado__mapa" id="dibujo-mapa"></span></span><figcaption>Tu recorrido</figcaption></figure>
+      </div>
+      <p class="dibujo-resultado__datos" id="dibujo-datos"></p>
+    </section>
+    <div class="letras solo-palabra" id="letras" aria-live="polite"></div>
+    <section class="palabra-ciudad solo-palabra" id="palabra-ciudad" aria-label="Tu palabra en la Ciudad" hidden>
       <h2 class="subtitulo subtitulo--chico">Tu palabra en la Ciudad</h2>
       <div class="mapa palabra-ciudad__mapa" id="mapa-palabra"></div>
       <p class="nota">Tocá una letra para correrla.</p>
     </section>
   </div>
   <div class="pie pie--claro">
-    <button class="boton" id="empezar-letra" data-enter disabled>Buscando en la Ciudad…</button>
+    <button class="boton solo-palabra" id="empezar-letra" data-enter disabled>Buscando en la Ciudad…</button>
+    <button class="boton solo-dibujo" id="armar-dibujo" type="button" disabled>Armar mi recorrido</button>
   </div>
 </section>
 

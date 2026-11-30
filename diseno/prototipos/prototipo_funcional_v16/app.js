@@ -1328,7 +1328,8 @@ function cambiarPalabra(palabra) {
 }
 function cambiarZona(zona) {
   challenge = { ...challenge, zona, lugares: Object.fromEntries(Object.entries(challenge.lugares).filter(([i]) => challenge.hechas.includes(+i))) };
-  guardarChallenge(); dibujarChallenge();
+  guardarChallenge();
+  if (modoChallenge === 'dibujo') { dibujarZona(); olvidarRuta(); } else dibujarChallenge();
 }
 const claveLetra = i => `${challenge.palabra[i]}|${challenge.zona ? challenge.zona.lon + ',' + challenge.zona.lat : 'ciudad'}|${factoresElegidos().join()}|${i}`;
 async function letraCalculada(i) {
@@ -1423,7 +1424,7 @@ function dibujarPalabraEnLaCiudad(listas) {
     mapaPalabra.fitBounds(challenge.zona ? caja : caja.extend([[CABA.sur, CABA.oeste], [CABA.norte, CABA.este]]), { padding: [10, 10], animate: false });
   });
 }
-alMostrar.challenge = () => dibujarChallenge();
+alMostrar.challenge = () => mostrarModo(modoChallenge);
 
 let esperaPalabra = null;
 $('#palabra').addEventListener('input', e => {
@@ -1467,13 +1468,17 @@ async function correrLetra(i) {
   const r = letrasCalculadas[claveLetra(i)];
   if (!r) return;
   const L = challenge.palabra[i];
+  abrirFigura(r, { titulo: `Letra ${L} · Respira challenge`, nombre: `la ${L}`,
+    explicacion: `Dibujás la ${L} con ${conComa(r.km)} km de calles reales. La app probó cientos de lugares de la Ciudad y eligió este porque la letra se lee bien${r.parecido ? ` (se parece un ${r.parecido} % a la letra ideal)` : ''} y tiene buena respirabilidad: en promedio ${conComa(r.datos.arboles_100m, 0)} árboles cada 100 m y unos ${r.datos.db} dB de ruido de día.` });
+  estado.challengeLetra = i;
+}
+// Una figura del challenge (letra o dibujo) se abre como un recorrido más: mapa, detalle, correr, experiencia.
+function abrirFigura(r, { titulo, nombre, explicacion }) {
   calculo++;   // cancela un cálculo de recorridos que haya quedado en curso
-  Object.assign(r, { numero: 1, titulo: `Letra ${L} · Respira challenge`, minutos: minutos(r),
-    explicacion: `Dibujás la ${L} con ${conComa(r.km)} km de calles reales. La app probó cientos de lugares de la Ciudad y eligió este porque la letra se lee bien${r.parecido ? ` (se parece un ${r.parecido} % a la letra ideal)` : ''} y tiene buena respirabilidad: en promedio ${conComa(r.datos.arboles_100m, 0)} árboles cada 100 m y unos ${r.datos.db} dB de ruido de día.`,
-    fuenteTexto: 'Calculado por la app con los datasets (no es una interpretación de la IA)' });
+  Object.assign(r, { numero: 1, titulo, minutos: minutos(r), explicacion, fuenteTexto: 'Calculado por la app con los datasets (no es una interpretación de la IA)' });
   const [ini, fin] = [r.coords[0], r.coords[r.coords.length - 1]];
-  Object.assign(estado.busqueda, { partida: { nombre: `Inicio de la ${L}`, lat: ini[0], lon: ini[1] }, llegada: { nombre: `Fin de la ${L}`, lat: fin[0], lon: fin[1] }, circular: false, km: r.km, programar: false });
-  estado.challengeLetra = i; estado.clima = null;
+  Object.assign(estado.busqueda, { partida: { nombre: `Inicio de ${nombre}`, lat: ini[0], lon: ini[1] }, llegada: { nombre: `Fin de ${nombre}`, lat: fin[0], lon: fin[1] }, circular: false, km: r.km, programar: false });
+  estado.challengeLetra = null; estado.clima = null;
   estado.recorridos = [r]; estado.elegido = 0;
   irA('recorridos');
   if (!mapaRecorridos) mapaRecorridos = RespiraMapa.crear($('#mapa-recorridos'), { margenAbajo: altoHojaLista(), margenArriba: 150 });
@@ -1488,6 +1493,145 @@ async function correrLetra(i) {
 }
 $('#letras').addEventListener('click', e => { const b = e.target.closest('[data-letra]'); if (b) correrLetra(+b.dataset.letra); });
 $('#empezar-letra').addEventListener('click', () => { const i = proximaLetra(); if (i >= 0) correrLetra(i); });
+/* 16b. v16 · DIBUJÁ UNA FIGURA (rama challenge-dibujo, para probar)
+   El runner dibuja con el dedo en un lienzo; el dibujo se simplifica a pocos puntos (Ramer-Douglas-Peucker) y se pasa
+   a armarLetra (red.js), el mismo algoritmo de las letras: prueba cientos de lugares y giros y se queda con el que
+   mejor dibuja la figura con calles reales. El tamaño sale de los km elegidos. El último dibujo queda en el teléfono
+   ("respira-dibujo"). */
+let modoChallenge = 'palabra';
+const dibujo = (() => { try { return JSON.parse(localStorage.getItem('respira-dibujo')) || {}; } catch (e) { return {}; } })();
+dibujo.trazos ??= []; dibujo.km ??= 3;
+let rutaDibujo = null, mapaDibujo = null, armandoDibujo = 0;
+const guardarDibujo = () => { try { localStorage.setItem('respira-dibujo', JSON.stringify({ trazos: dibujo.trazos, km: dibujo.km })); } catch (e) { /* modo privado */ } };
+const lienzo = $('#lienzo'), pincel = lienzo.getContext('2d');
+
+function mostrarModo(modo) {
+  modoChallenge = modo;
+  $('#challenge').classList.toggle('modo-dibujo', modo === 'dibujo');
+  $$('#challenge-modos [data-modo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === modo)));
+  $('#challenge-titulo').textContent = modo === 'dibujo' ? 'Dibujá una figura corriendo' : 'Escribí una palabra corriendo';
+  $('#challenge-bajada').textContent = modo === 'dibujo' ? 'La armamos con calles reales, del tamaño que elijas.' : 'Un recorrido por cada letra, una por día.';
+  if (modo === 'dibujo') { dibujarZona(); requestAnimationFrame(ajustarLienzo); actualizarDibujo(); }
+  else dibujarChallenge();
+}
+$('#challenge-modos').addEventListener('click', e => { const b = e.target.closest('[data-modo]'); if (b && b.dataset.modo !== modoChallenge) mostrarModo(b.dataset.modo); });
+
+// El lienzo: los trazos se guardan en coordenadas del lienzo (px de CSS) y se vuelven a pintar al cambiar el tamaño
+function ajustarLienzo() {
+  const caja = lienzo.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  if (!caja.width) return;
+  lienzo.width = Math.round(caja.width * dpr); lienzo.height = Math.round(caja.height * dpr);
+  pincel.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pintarLienzo();
+}
+function pintarLienzo() {
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  pincel.clearRect(0, 0, lienzo.width, lienzo.height);
+  pincel.lineWidth = 5; pincel.lineCap = 'round'; pincel.lineJoin = 'round'; pincel.strokeStyle = css('--acento-tinta');
+  for (const t of dibujo.trazos) {
+    pincel.beginPath(); t.forEach(([x, y], i) => i ? pincel.lineTo(x, y) : pincel.moveTo(x, y));
+    if (t.length === 1) pincel.lineTo(t[0][0] + 0.1, t[0][1]);
+    pincel.stroke();
+  }
+  $('#lienzo-pista').hidden = dibujo.trazos.length > 0;
+}
+let trazando = null;
+lienzo.addEventListener('pointerdown', e => {
+  const c = lienzo.getBoundingClientRect();
+  trazando = { id: e.pointerId, trazo: [[e.clientX - c.left, e.clientY - c.top]] };
+  dibujo.trazos.push(trazando.trazo);
+  try { lienzo.setPointerCapture(e.pointerId); } catch (_) { /* algunos punteros no se pueden capturar */ }
+  pintarLienzo();
+});
+lienzo.addEventListener('pointermove', e => {
+  if (!trazando || e.pointerId !== trazando.id) return;
+  const c = lienzo.getBoundingClientRect(), p = [e.clientX - c.left, e.clientY - c.top], u = trazando.trazo[trazando.trazo.length - 1];
+  if (Math.hypot(p[0] - u[0], p[1] - u[1]) < 3) return;
+  trazando.trazo.push(p); pintarLienzo();
+});
+const terminarTrazo = () => {
+  if (!trazando) return;
+  if (trazando.trazo.length < 3) dibujo.trazos.pop();   // un toque suelto no es un trazo
+  trazando = null; guardarDibujo(); olvidarRuta(); pintarLienzo();
+};
+lienzo.addEventListener('pointerup', terminarTrazo);
+lienzo.addEventListener('pointercancel', terminarTrazo);
+$('#dibujo-deshacer').addEventListener('click', () => { dibujo.trazos.pop(); guardarDibujo(); olvidarRuta(); pintarLienzo(); });
+$('#dibujo-borrar').addEventListener('click', () => { dibujo.trazos = []; guardarDibujo(); olvidarRuta(); pintarLienzo(); });
+$('#dibujo-km').addEventListener('click', e => {
+  const b = e.target.closest('[data-km]'); if (!b) return;
+  dibujo.km = +b.dataset.km; guardarDibujo(); olvidarRuta();
+});
+window.addEventListener('resize', () => { if (modoChallenge === 'dibujo' && estado.pantalla === 'challenge') ajustarLienzo(); });
+
+// Simplificar: de cientos de puntos con temblores a pocos vértices (Ramer-Douglas-Peucker)
+function simplificar(pts, tol) {
+  if (pts.length < 3) return pts;
+  const [a, b] = [pts[0], pts[pts.length - 1]], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+  let maxD = 0, k = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = L > 1e-9 ? Math.abs(dy * pts[i][0] - dx * pts[i][1] + b[0] * a[1] - b[1] * a[0]) / L : Math.hypot(pts[i][0] - a[0], pts[i][1] - a[1]);
+    if (d > maxD) { maxD = d; k = i; }
+  }
+  return maxD > tol ? [...simplificar(pts.slice(0, k + 1), tol).slice(0, -1), ...simplificar(pts.slice(k), tol)] : [a, b];
+}
+// El dibujo como figura para armarLetra: x e y de 0 a 1 (y hacia arriba), la proporción ancho/alto y los tamaños a probar
+function formaDelDibujo() {
+  const todos = dibujo.trazos.flat();
+  if (!todos.length) return null;
+  const xs = todos.map(p => p[0]), ys = todos.map(p => p[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), lado = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0);
+  if (lado < 40) return null;   // demasiado chico para leerse con calles
+  const w = Math.max(Math.max(...xs) - x0, lado * 0.25), h = Math.max(Math.max(...ys) - y0, lado * 0.25);   // una línea sola igual tiene un ancho mínimo
+  const trazos = dibujo.trazos.map(t => simplificar(t, lado * 0.035).map(([x, y]) => [(x - x0) / w, 1 - (y - y0) / h])).filter(t => t.length > 1);
+  const proporcion = w / h;
+  // largo de la figura si mide 1 de alto → alto en metros para los km pedidos (las calles agregan ~15 % al seguirla)
+  const porUnidad = trazos.reduce((s, t) => s + t.slice(1).reduce((a, p, i) => a + Math.hypot((p[0] - t[i][0]) * proporcion, p[1] - t[i][1]), 0), 0);
+  const alto = Math.max(300, Math.min(3500, dibujo.km * 1000 / (porUnidad * 1.15)));
+  return { trazos, proporcion, altos: [alto, alto * 1.15] };
+}
+
+function olvidarRuta() {
+  armandoDibujo++; rutaDibujo = null;
+  $('#dibujo-resultado').hidden = true;
+  actualizarDibujo();
+}
+function actualizarDibujo() {
+  $$('#dibujo-km [data-km]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.km === dibujo.km)));
+  const boton = $('#armar-dibujo');
+  boton.disabled = !dibujo.trazos.length;
+  boton.innerHTML = rutaDibujo ? `Correr mi dibujo ${icono('derecha')}` : `Armar mi recorrido ${icono('ruta')}`;
+}
+async function armarDibujo() {
+  const forma = formaDelDibujo(), boton = $('#armar-dibujo');
+  if (!forma) { $('#zona-texto').textContent = 'Dibujá una figura un poco más grande.'; return; }
+  const yo = ++armandoDibujo;
+  boton.disabled = true; boton.textContent = 'Buscando dónde dibujarla…';
+  try {
+    const zona = challenge.zona ? { lon: challenge.zona.lon, lat: challenge.zona.lat, radio: RADIO_ZONA } : null;
+    const r = await RespiraRed.armarLetra({ ...forma, zona, factores: factoresElegidos(), nocturno: esDeNoche(), pesos: pesosDelRecorrido() });
+    if (yo !== armandoDibujo) return;
+    rutaDibujo = r; mostrarResultadoDibujo(r, forma);
+  } catch (err) {
+    if (yo !== armandoDibujo) return;
+    $('#zona-texto').textContent = err.message.replace('esa letra', 'esa figura');
+  }
+  actualizarDibujo();
+}
+function mostrarResultadoDibujo(r, forma) {
+  const W = 100 * forma.proporcion, linea = t => t.map(([x, y]) => `${(x * W).toFixed(1)},${((1 - y) * 100).toFixed(1)}`).join(' ');
+  $('#dibujo-tuyo').innerHTML = `<svg viewBox="-8 -8 ${W + 16} 116" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${forma.trazos.map(t => `<polyline points="${linea(t)}"/>`).join('')}</svg>`;
+  $('#dibujo-resultado').hidden = false;
+  if (mapaDibujo) mapaDibujo.leaflet.remove();
+  requestAnimationFrame(() => { mapaDibujo = RespiraMapa.miniatura($('#dibujo-mapa'), r, r.giro); });
+  $('#dibujo-datos').innerHTML = `<b>${conComa(r.km)} km</b> · se parece un ${r.parecido} % · ${r.indice} % respirable${r.enlaceKm >= 0.1 ? ` · ${conComa(r.enlaceKm)} km para unir los trazos` : ''}`;
+}
+$('#armar-dibujo').addEventListener('click', () => {
+  if (!rutaDibujo) return armarDibujo();
+  abrirFigura(rutaDibujo, { titulo: 'Tu dibujo · Respira challenge', nombre: 'tu dibujo',
+    explicacion: `Tu dibujo con ${conComa(rutaDibujo.km)} km de calles reales. La app probó cientos de lugares y giros y eligió este porque se parece un ${rutaDibujo.parecido} % a lo que dibujaste y tiene buena respirabilidad: en promedio ${conComa(rutaDibujo.datos.arboles_100m, 0)} árboles cada 100 m y unos ${rutaDibujo.datos.db} dB de ruido de día.` });
+});
+
 function marcarLetraHecha() {
   if (estado.challengeLetra == null) return;
   if (!challenge.hechas.includes(estado.challengeLetra)) challenge.hechas.push(estado.challengeLetra);
