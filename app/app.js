@@ -120,6 +120,7 @@ document.addEventListener('keydown', e => {
 const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
 const puedeGrabar = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 const MAX_GRABACION_S = 120;
+const UMBRAL_VOZ = 0.01;   // v20: volumen (RMS) por debajo del cual se considera que no se habló
 function conectarDictado(boton, texto, aviso, alTerminar) {
   let dictado = null, dijo = false, fallo = false, usarWhisper = !Reconocimiento, grabacion = null;
   const avisar = t => { aviso.hidden = !t; aviso.textContent = t || ''; };
@@ -128,9 +129,26 @@ function conectarDictado(boton, texto, aviso, alTerminar) {
   // Con Whisper: grabar, y al tocar de nuevo (o a los 2 minutos) mandar el audio a transcribir
   async function grabar() {
     if (!puedeGrabar()) return avisar('Tu navegador no permite dictar. Escribilo, por favor.');
+    // v20: el medidor de volumen se crea en el mismo toque (si no, el iPhone lo deja en pausa)
+    const Contexto = window.AudioContext || window.webkitAudioContext;
+    let medidor = null;
+    try { if (Contexto) { medidor = { ctx: new Contexto(), max: 0 }; medidor.ctx.resume && medidor.ctx.resume(); } } catch (_) { medidor = null; }
     let flujo;
     try { flujo = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { return avisar(e.name === 'NotAllowedError' ? 'Para dictar, permití el uso del micrófono.' : 'No se pudo usar el micrófono. Probá de nuevo.'); }
+    catch (e) { if (medidor) medidor.ctx.close(); return avisar(e.name === 'NotAllowedError' ? 'Para dictar, permití el uso del micrófono.' : 'No se pudo usar el micrófono. Probá de nuevo.'); }
+    // Mientras graba, se guarda el volumen más alto (RMS de 0 a 1): si nunca pasa del umbral, no hubo voz
+    if (medidor) {
+      try {
+        const an = medidor.ctx.createAnalyser(); an.fftSize = 1024;
+        medidor.ctx.createMediaStreamSource(flujo).connect(an);
+        const buf = new Float32Array(an.fftSize);
+        medidor.intervalo = setInterval(() => {
+          an.getFloatTimeDomainData(buf);
+          let suma = 0; for (const v of buf) suma += v * v;
+          medidor.max = Math.max(medidor.max, Math.sqrt(suma / buf.length));
+        }, 100);
+      } catch (_) { medidor = null; }
+    }
     const tipo = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
     const rec = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined), partes = [];
     grabacion = { rec, flujo, inicio: Date.now(), tope: setTimeout(() => terminar(), MAX_GRABACION_S * 1000) };
@@ -139,12 +157,16 @@ function conectarDictado(boton, texto, aviso, alTerminar) {
       flujo.getTracks().forEach(t => t.stop());
       boton.setAttribute('aria-pressed', 'false');
       const audio = new Blob(partes, { type: (rec.mimeType || tipo || 'audio/webm') });
-      if (audio.size < 1000) return avisar('No escuchamos nada. Probá de nuevo.');
+      // v20: sin voz, no se manda (Whisper inventa frases como "Gracias." en el silencio). Solo si el medidor
+      // anduvo de verdad: si quedó en pausa (max = 0), se manda igual y decide el servidor.
+      const nivel = medidor ? medidor.max : null;
+      if (medidor) { clearInterval(medidor.intervalo); medidor.ctx.close(); }
+      if (audio.size < 1000 || (nivel !== null && nivel > 0 && nivel < UMBRAL_VOZ)) return avisar('No escuchamos tu voz. Probá de nuevo, más cerca del micrófono.');
       avisar('Pasando tu voz a texto…');
       boton.disabled = true;
       try {
         const t = await RespiraIA.transcribir(audio);
-        sumar(t); avisar(t ? '' : 'No escuchamos nada. Probá de nuevo.');
+        sumar(t); avisar(t ? '' : 'No entendimos lo que dijiste. Probá de nuevo, más cerca del micrófono.');
         if (t && alTerminar) alTerminar();
       } catch (e) { avisar(e.message); }
       boton.disabled = false;

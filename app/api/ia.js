@@ -175,7 +175,13 @@ async function nivel(res, { respuestas }) {
 /* v18 · Dictado con Whisper (Groq) para los celulares cuyo navegador no tiene dictado (Chrome en iPhone, navegadores
    dentro de otras apps…). La página graba el audio (MediaRecorder) y lo manda en base64; acá se pasa a Groq y vuelve
    el texto. El audio no se guarda. Límite: 3 MB de audio (~3 minutos), por debajo del límite de 4,5 MB de Vercel. */
-const MODELO_VOZ = process.env.GROQ_MODEL_VOZ || 'whisper-large-v3-turbo';
+// v20: whisper-large-v3 (no el turbo): da la probabilidad de que un fragmento NO tenga voz (no_speech_prob) y así se
+// pueden descartar las frases que Whisper inventa en el silencio o el ruido ("Gracias.", "Gracias por ver el video").
+// El turbo siempre devolvía 0 y no había cómo distinguirlas.
+const MODELO_VOZ = process.env.GROQ_MODEL_VOZ || 'whisper-large-v3';
+const SIN_VOZ = 0.5;   // un fragmento con no_speech_prob mayor se descarta
+// Frases típicas que Whisper inventa cuando no hay voz (aprendidas de subtítulos de videos)
+const ALUCINACIONES = /^(¡?gracias( por (ver|mirar|su atención)( el video| este video)?)?|¡?suscr[ií]bete.*|subt[ií]tulos.*|amara\.org.*|chao|adi[oó]s|\.+)[.!¡ ]*$/i;
 const MAX_AUDIO = 3 * 1024 * 1024;
 const TIPOS_AUDIO = { 'audio/webm': 'webm', 'audio/mp4': 'mp4', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-m4a': 'm4a', 'audio/aac': 'm4a' };
 async function transcribir(res, { audio, tipo }) {
@@ -190,14 +196,21 @@ async function transcribir(res, { audio, tipo }) {
   form.append('file', new Blob([datos], { type: base }), 'dictado.' + ext);
   form.append('model', MODELO_VOZ);
   form.append('language', 'es');
-  form.append('response_format', 'json');
+  form.append('temperature', '0');
+  form.append('response_format', 'verbose_json');   // trae los fragmentos con su no_speech_prob
   const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
     method: 'POST', headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: form
   });
   if (!r.ok) return responder(res, r.status === 429 ? 429 : 502, { error: r.status === 429 ? 'Hubo demasiadas consultas seguidas. Probá de nuevo en un rato.' : 'No se pudo pasar el audio a texto' });
   const j = await r.json().catch(() => ({}));
-  const texto = typeof j.text === 'string' ? j.text.trim().slice(0, 2000) : '';
-  return responder(res, 200, { texto });
+  const segmentos = Array.isArray(j.segments) ? j.segments : null;
+  let texto = segmentos
+    ? segmentos.filter(s => (s.no_speech_prob ?? 0) < SIN_VOZ).map(s => s.text || '').join(' ')
+    : (typeof j.text === 'string' ? j.text : '');
+  texto = texto.replace(/\s+/g, ' ').trim();
+  // Si lo único que quedó es una frase típica inventada y el audio tenía partes dudosas, no se toma
+  if (ALUCINACIONES.test(texto) && (!segmentos || segmentos.some(s => (s.no_speech_prob ?? 0) > 0.2))) texto = '';
+  return responder(res, 200, { texto: texto.slice(0, 2000) });
 }
 
 async function busqueda(res, { texto }) {
