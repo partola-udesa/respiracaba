@@ -22,3 +22,4 @@ datasets/colectivos-gtfs.zip
 datasets_procesados/colectivos-gtfs__filtrado_stop_times.csv
 datasets_procesados/medicion_de_ruido_diurno_2018__filtrado.csv
 datasets_procesados/medicion_de_ruido_nocturno_2018__filtrado.csv
+.vercel
