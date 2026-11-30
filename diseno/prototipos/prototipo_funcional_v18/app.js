@@ -17,7 +17,7 @@ const estado = {
   condiciones: new Set(CONDICIONES.filter(c => c.elegida).map(c => c.id)),
   origen: {},              // v11: de dónde vino cada condición: 'base' | 'perfil' | 'contanos' | 'manual'
   condicionesTocadas: false,   // si el runner o el "Contanos" ya eligieron, el perfil no las pisa
-  clima: null,             // la hora del pronóstico que corresponde a la salida (Open-Meteo)
+  clima: undefined,        // la hora del pronóstico de la salida (Open-Meteo); null = se pidió y no vino
   recorridos: [],          // las tres opciones calculadas
   elegido: 0,              // índice de la opción elegida en el mapa / la lista
   corrida:  { sensacion: null, cumplio: null, ambiente: [], comentario: '' }
@@ -610,7 +610,13 @@ $('#distancia').addEventListener('input', () => { $('#error-distancia').hidden =
 
 const ahora = new Date();
 const dosDigitos = n => String(n).padStart(2, '0');
-$('#fecha').value = `${ahora.getFullYear()}-${dosDigitos(ahora.getMonth() + 1)}-${dosDigitos(ahora.getDate())}`;
+const diaISO = d => `${d.getFullYear()}-${dosDigitos(d.getMonth() + 1)}-${dosDigitos(d.getDate())}`;
+// v18: se puede programar desde hoy hasta dentro de 15 días, lo que cubre el pronóstico hora por hora de Open-Meteo (16 días)
+const DIAS_PROGRAMAR = 15;
+$('#fecha').value = diaISO(ahora);
+$('#fecha').min = diaISO(ahora);
+$('#fecha').max = diaISO(new Date(ahora.getTime() + DIAS_PROGRAMAR * 864e5));
+$('#fecha').addEventListener('input', () => { $('#error-cuando').hidden = true; $('#cuando').classList.remove('campo--error'); });
 $('#hora').value = `${dosDigitos(ahora.getHours())}:${dosDigitos(ahora.getMinutes())}`;
 $('#programar').addEventListener('change', e => {
   estado.busqueda.programar = e.target.checked;
@@ -629,9 +635,12 @@ $('#continuar-definir').addEventListener('click', () => {
   const km = leerKm();
   if (Number.isNaN(km) || (km !== null && (km < 1 || km > 42))) { ok = false; error('distancia', 'Escribí una distancia entre 1 y 42 km.'); }
   else if (b.circular && km === null) { ok = false; error('distancia', 'Para un trayecto circular, contanos cuántos km querés correr.'); }
+  // v18: la fecha programada tiene que estar dentro del rango (el calendario lo limita, pero se puede escribir a mano)
+  const f = $('#fecha').value;
+  if (b.programar && (!f || f < $('#fecha').min || f > $('#fecha').max)) { ok = false; $('#error-cuando').hidden = false; $('#cuando').classList.add('campo--error'); }
   if (!ok) return;
   b.km = km;
-  b.fecha = $('#fecha').value; b.hora = $('#hora').value;
+  b.fecha = f; b.hora = $('#hora').value;
   irA('condiciones');
 });
 
@@ -751,7 +760,10 @@ const ritmoTexto = () => { const s = Math.round(ritmo() * 60); return `${Math.fl
 async function climaDeLaSalida() {
   const p = estado.busqueda.partida;
   try {
-    const horas = await Promise.race([RespiraClima.obtenerClimaPorHora(p.lat, p.lon, 3), new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), 4000))]);
+    // v18: se piden los días de pronóstico necesarios para llegar a la salida (antes siempre 3: una salida programada
+    // para dentro de 4 días o más quedaba sin clima ni viento, sin aviso). Open-Meteo da hasta 16.
+    const dias = Math.min(16, Math.max(1, Math.ceil((fechaSalida() - new Date()) / 864e5) + 1));
+    const horas = await Promise.race([RespiraClima.obtenerClimaPorHora(p.lat, p.lon, dias), new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), 4000))]);
     return RespiraClima.climaALaHora(horas, fechaSalida());
   } catch (e) { return null; }
 }
@@ -1073,6 +1085,7 @@ function dibujarDetalle() {
   const chips = [`<span class="chip-dato chip-dato--acento">${icono('reloj')}${diaDeSalida()} · ${hora}</span>`];
   if (h && Number.isFinite(h.temperature_2m)) chips.push(`<span class="chip-dato">${icono('sol')}${Math.round(h.temperature_2m)}° · ST ${Math.round(h.apparent_temperature)}°</span>`);
   if (textoViento(h)) chips.push(`<span class="chip-dato">${icono('viento')}${textoViento(h)}</span>`);
+  if (h === null) chips.push(`<span class="chip-dato">${icono('sol')}Sin pronóstico para esa hora</span>`);   // v18: se pidió y no vino (antes no se avisaba)
   if (r.polen) chips.push(`<span class="chip-dato chip-dato--${r.polen.nivel}">${icono('polen')}Polen ${r.polen.nivel}</span>`);
   else if (alergiasActivas().length) chips.push(`<span class="chip-dato">${icono('polen')}Sin polen para vos</span>`);
   $('#chips-detalle').innerHTML = chips.join('');
@@ -1528,7 +1541,7 @@ function abrirFigura(r, { titulo, nombre, explicacion }) {
   Object.assign(r, { numero: 1, titulo, minutos: minutos(r), explicacion, fuenteTexto: 'Calculado por la app con los datasets (no es una interpretación de la IA)' });
   const [ini, fin] = [r.coords[0], r.coords[r.coords.length - 1]];
   Object.assign(estado.busqueda, { partida: { nombre: `Inicio de ${nombre}`, lat: ini[0], lon: ini[1] }, llegada: { nombre: `Fin de ${nombre}`, lat: fin[0], lon: fin[1] }, circular: false, km: r.km, programar: false });
-  estado.challengeLetra = null; estado.clima = null;
+  estado.challengeLetra = null; estado.clima = undefined;   // undefined = no se pidió pronóstico (null = se pidió y no vino)
   estado.recorridos = [r]; estado.elegido = 0;
   irA('recorridos');
   if (!mapaRecorridos) mapaRecorridos = RespiraMapa.crear($('#mapa-recorridos'), { margenAbajo: altoHojaLista(), margenArriba: 150 });

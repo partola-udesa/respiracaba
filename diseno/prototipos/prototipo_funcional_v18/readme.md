@@ -11,6 +11,12 @@ Copia fija de la app a partir de v17 (sin `codigo/` ni `datasets/`: el script de
 - El audio no se guarda: va a Groq, vuelve el texto y se descarta. Límite: 3 MB de audio (~3 minutos), por debajo del límite de 4,5 MB de las funciones de Vercel.
 - Prueba en Chrome, simulando un iPhone sin dictado (micrófono y servidor simulados): graba, manda el audio como `audio/mp4` a `transcribir` y el texto vuelve al comentario. Falta probarlo con la clave real (solo funciona publicado en Vercel o con `vercel dev`; la clave de `app/.env.local` está vencida).
 
+**Programar para más tarde: el pronóstico llega hasta el día de la salida** (`app.js` → `climaDeLaSalida`, `#fecha`)
+- Antes se pedían siempre 3 días de pronóstico a Open-Meteo y la fecha no tenía límite: una salida programada para dentro de 4 días o más (o para una fecha pasada) quedaba sin clima ni viento, sin aviso (el polen dejaba de tener en cuenta el viento y el detalle no mostraba temperatura).
+- Ahora la fecha va de hoy a dentro de 15 días (el pronóstico hora por hora de Open-Meteo llega a 16) y se piden los días necesarios hasta la salida. Si se escribe una fecha fuera de ese rango, "Elegí un día entre hoy y dentro de 15 días.". Si igual no hay pronóstico para esa hora, el detalle muestra "Sin pronóstico para esa hora" (no en las letras y dibujos del challenge, que no piden pronóstico).
+- Prueba: salida a 2 días → clima de esa hora; a 10 días → clima de esa hora (antes, nada); a 20 días → sin pronóstico; fecha escrita a mano a 30 días → error.
+- Sigue sin cambiar con la hora: el tránsito (promedio de día hábil entre mañana y tarde) y el aire (promedio de varios meses). El dataset de colectivos tiene franjas horarias y fin de semana: usarlo implica volver a generar la red.
+
 ## Pendiente
 - Probar el dictado en el celular, con la dirección de prueba de Vercel de la rama `whisper`: iPhone con Safari y con Chrome, y Android con Chrome.
 - Renovar la clave de `app/.env.local` para poder probar la IA con `vercel dev`.
