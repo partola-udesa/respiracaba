@@ -1190,7 +1190,8 @@ alMostrar.completado = () => {
 function contarHasta(el, final, ms = 1400) {
   const t0 = performance.now();
   const paso = t => {
-    const f = Math.min(1, (t - t0) / ms), suave = 1 - Math.pow(1 - f, 3);
+    // el reloj del cuadro puede venir apenas antes de t0: sin el Math.max, el número arrancaba en "-2 %"
+    const f = Math.max(0, Math.min(1, (t - t0) / ms)), suave = 1 - Math.pow(1 - f, 3);
     el.innerHTML = `${Math.round(final * suave)}<small>%</small>`;
     if (f < 1) requestAnimationFrame(paso);
   };

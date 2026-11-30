@@ -316,6 +316,7 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .mapa { position: relative; background: var(--mapa-fondo); overflow: hidden; }
 .mapa--fondo { position: absolute; inset: 0; z-index: 0; }
 .mapa--chico { height: 200px; border-radius: var(--radio-tarjeta); flex: none; border: 1px solid var(--vidrio-borde); }
+.mapa__girable { position: absolute; inset: 0; }   /* v16: el mapa que se gira queda dentro del marco, no tapa la pantalla */
 .mapa__degradado { position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(to bottom, rgba(231,236,230,.92) 0%, rgba(231,236,230,.55) 18%, rgba(231,236,230,0) 34%, rgba(213,221,214,0) 60%, rgba(213,221,214,.55) 100%); }
 .mapa__estado { position: absolute; z-index: 3; left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: var(--radio-boton);

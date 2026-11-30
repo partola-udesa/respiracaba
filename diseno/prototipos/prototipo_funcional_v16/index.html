@@ -506,7 +506,8 @@
 <section class="pantalla" id="completado" data-encabezado data-sin-volver hidden>
   <div class="contenido">
     <div class="encabezado"><h1 class="titulo">Tu recorrido completado</h1></div>
-    <div class="mapa mapa--chico" id="mapa-completado"></div>
+    <!-- v16: el mapa va dentro de un marco: con una letra o un dibujo se gira y toma el tamaño de su contenedor -->
+    <div class="mapa mapa--chico"><div class="mapa__girable" id="mapa-completado"></div></div>
     <div class="datos-fila datos-fila--tarjeta">
       <div class="dato"><b id="completado-km">–</b><span>km</span></div>
       <div class="dato"><b id="completado-min">–</b><span>min</span></div>

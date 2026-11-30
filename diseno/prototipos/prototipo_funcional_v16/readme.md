@@ -106,6 +106,7 @@ Si el CONTEXTO trae "regla_de_nivel", la app ya filtró el terreno según el niv
 - "Armar mi recorrido": el dibujo se simplifica a pocos vértices (Ramer-Douglas-Peucker) y va al mismo algoritmo de las letras, que prueba cientos de lugares y giros y elige el que mejor lo dibuja con calles reales y, entre esos, el más respirable. El tamaño sale de los km: alto de la figura = km / (largo de la figura × 1,15 por seguir la grilla).
 - Se ve "Tu dibujo" al lado de "Tu recorrido" (el mapa girado para que la figura quede derecha), con km, cuánto se parece y la respirabilidad. "Correr mi dibujo" lo abre como un recorrido más ("Tu dibujo · Respira challenge"). El último dibujo queda en el teléfono (`respira-dibujo`).
 - Prueba (3 km, toda la Ciudad): estrella 4,2 km y 89 % de parecido; corazón 3,0 km y 90 %; rayo 3,5 km y 92 %. Las figuras con puntas agudas salen más largas que lo pedido (hay que ir y volver por la grilla) y las curvas, escalonadas.
+- "Tu recorrido completado" con una letra o un dibujo: el mapa se gira para que la figura quede derecha y tomaba el tamaño de la pantalla entera (tapaba el título y los datos). Ahora va dentro de un marco de 200 px (`.mapa__girable`). También se corrigió que la respirabilidad arrancara en "-2 %" al contar hacia arriba.
 - Para probar: ¿se entiende que se dibuja con el dedo?, ¿el tamaño en km alcanza o conviene otro control?, ¿el porcentaje de parecido coincide con lo que se ve?
 
 ## Pendiente
