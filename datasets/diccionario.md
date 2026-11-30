@@ -455,3 +455,32 @@ Qué contiene cada dataset de `datasets/`, qué significa cada columna, en qué 
 | **Fecha de descarga** | 2026-10-05 |
 | **Sistema de coordenadas** | WGS84 |
 | **Uso en RESPIRA** | No es una variable: los scripts lo usan para recortar todos los datos al límite de CABA (un elemento queda si su punto medio cae dentro de la Ciudad) |
+
+---
+
+## Curvas de nivel de la Ciudad (Elevación terreno)
+
+| | |
+|---|---|
+| **Archivo** | `datasets/curvas-de-nivel.csv` (separador `;`, 83.874 filas, 12 MB) |
+| **Fuente** | GCBA – Buenos Aires Data · "Elevación terreno" · https://data.buenosaires.gob.ar/dataset/elevacion-terreno |
+| **Fecha de descarga** | 2026-11-30 (el dataset se actualizó el 2026-11-25) |
+| **Licencia** | CC-BY 2.5 AR |
+| **Sistema de coordenadas** | WGS84 (longitud, latitud) |
+| **Uso en RESPIRA** | Altura de cada esquina de la red y pendiente de cada tramo, para marcar las subidas (`codigo/construir_capa_subidas.py` → `app/datos/subidas.js`) |
+
+### Columnas
+| Columna | Qué es |
+|---|---|
+| `ID` | Identificador de la línea |
+| `ENTITY`, `LAYER` | Tipo de elemento (`Line`) y capa (`LINEAS-NIVEL-1M`) del archivo de origen |
+| `ELEVATION`, `COTA` | Altura de la curva en metros (de 0 a 26) |
+| `THICKNESS`, `COLOR` | Atributos de dibujo del archivo de origen (no se usan) |
+| `LENGTH` | Largo de la línea en metros |
+| `GEOMETRY` | Línea en WKT (`LINESTRING (lon lat, …)`) |
+
+### Observaciones
+- Curvas cada 1 m. Miden el terreno, sin edificios (a diferencia de SRTM o Copernicus, que miden la superficie).
+- La altura de un punto se interpola entre la curva más cercana y la más cercana de otra cota.
+- No es un modelo de 30 m: en una cuadra de 100 m, un error de 2 m de esos modelos inventaría pendientes de 2 a 4 %.
+

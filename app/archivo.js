@@ -7,7 +7,7 @@
    - "Tus corridas": en orden de fecha. - "Tu ranking": de la más respirable a la menos.
    Se desliza para recorrerlas; tocar la foto del centro repite ese recorrido.
    Las fotos se guardan solo en este teléfono (localStorage, "respira-corridas").
-   Usa de app.js: $, $$, estado, irA, alMostrar, escapar, conComa, leerCorridas, calcularRecorridos, aplicarPerfil.
+   Usa de app.js: $, $$, estado, irA, alMostrar, escapar, conComa, leerCorridas, repetirDirecto.
    ===================================================================== */
 (function () {
   /* ---------- 1. Recorridos de ejemplo (fotos generadas en Figma, frame "Pirueta") ----------
@@ -35,7 +35,7 @@
       id: 'propio-' + i, propio: true, fecha: c.fecha,
       lugar: c.lugar || c.busqueda.partida.nombre,
       sub: c.busqueda.circular ? 'Vuelta' : c.busqueda.llegada ? '→ ' + c.busqueda.llegada.nombre : c.recorrido || '',
-      desc: c.comentario ? `“${c.comentario}”` : (c.recorrido ? `Elegiste "${c.recorrido}".` : ''),
+      desc: c.comentario ? `“${c.comentario}”` : '',   // v16: los recorridos ya no tienen nombre
       lat: c.busqueda.partida.lat, lon: c.busqueda.partida.lon,
       km: c.km, min: c.min, indice: c.indice, polen: c.polen, sensacion: c.sensacion,
       foto: c.foto || null, trazo: c.trazo || null, corrida: c
@@ -79,7 +79,7 @@
      modo 1 = "Tu ranking": de la más respirable a la menos, empieza en la #1.
      Al cambiar de modo las fotos se deslizan a su nuevo lugar. */
   const escena = () => $('#onda-escena');
-  const PASO = 58, PUNTOS_A_PX = 5.4, TOPE = 92;   // px entre fotos, alto de la foto, px por punto de índice, máx. sobre/bajo la línea
+  const PASO = 58, PUNTOS_A_PX = 5.4, TOPE = 76;   // px entre fotos, px por punto de índice, máx. sobre/bajo la línea (v16: 76, antes 92, para que todo entre en el alto)
   let lista = [], capsulas = [], orden = [], ciudad = null;
   let foco = 0, focoVisual = 0, velocidad = 0, modo = 0;
   let animando = false, ultimo = 0, arrastre = null;
@@ -160,11 +160,11 @@
     if (i === focoMostrado) return;
     focoMostrado = i;
     capsulas.forEach((c, j) => c.el.classList.toggle('capsula--foco', j === i));
-    const r = lista[i], dif = ciudad != null && r.indice != null ? r.indice - ciudad : null;
+    const r = lista[i];
     $('#archivo-foco').innerHTML = `
       <span class="archivo-foco__fecha">${r.ejemplo ? '<b class="etiqueta-ejemplo">Ejemplo</b>' : r.propio ? '<b class="etiqueta-propia">Tuyo</b>' : ''}${modo === 1 ? `#${capsulas[i].pos + 1}/${lista.length} · ` : ''}${fechaCorta(r.fecha)} · ${horaCorta(r.fecha)}</span>
       <span class="archivo-foco__lugar">${escapar(r.lugar)}</span>
-      <span class="archivo-foco__datos">${conComa(r.km)} km · ${r.indice != null ? r.indice + '% respirable' : 'calculando…'}${dif != null ? ` · <b class="archivo-foco__vs${dif < 0 ? ' archivo-foco__vs--menos' : ''}">${dif > 0 ? '+' : dif < 0 ? '−' : ''}${Math.abs(dif)} vs. CABA</b>` : ''}</span>`;
+      <span class="archivo-foco__datos">${conComa(r.km)} km${r.min ? ` · ${r.min} min` : ''}</span>`;   // v16: la respirabilidad ya está arriba de la foto
   }
 
   /* ---------- 5. Lo que acompaña al gráfico ---------- */
@@ -179,7 +179,7 @@
     lista.forEach((r, i) => { const v = escena().querySelector(`[data-valor="${i}"]`); if (v) v.textContent = r.indice != null ? r.indice + '%' : ''; });
   }
   function dibujarLinea() {
-    $('#onda-ciudad span').textContent = ciudad != null ? `Calle promedio de CABA · ${ciudad}%` : 'Calle promedio de CABA';
+    $('#onda-ciudad').textContent = ciudad != null ? `Calle promedio de CABA · ${ciudad}%` : 'Calle promedio de CABA';
   }
   function cambiarModo(m) {
     if (m === modo && capsulas.length) return;
@@ -222,17 +222,19 @@
   });
 
   /* ---------- 7. Repetir: te llevamos directo ----------
-     Un recorrido propio vuelve con su búsqueda; un ejemplo, como vuelta desde ese lugar con los mismos km. */
+     v16: directo al recorrido con "Empezar a correr", sin pasar por las tres opciones (repetirDirecto, en app.js).
+     Un recorrido propio se rehace por su trazo; un ejemplo, como vuelta desde ese lugar con los mismos km. */
+  let repitiendo = false;
   function repetir(r) {
-    const c = r.corrida;
-    if (c) {
-      Object.assign(estado.busqueda, c.busqueda, { programar: false });
-      estado.condiciones = new Set(c.condiciones || []); estado.origen = c.origen || {}; estado.condicionesTocadas = true;
-    } else {
-      Object.assign(estado.busqueda, { partida: { nombre: r.lugar, lat: r.lat, lon: r.lon }, llegada: null, circular: true, km: r.km, programar: false });
-      estado.condicionesTocadas = false; aplicarPerfil();
-    }
-    irA('recorridos'); calcularRecorridos();
+    if (repitiendo) return;
+    repitiendo = true;
+    const datos = $('#archivo-foco .archivo-foco__datos'), antes = datos ? datos.textContent : '';
+    repetirDirecto({
+      corrida: r.corrida || null,
+      lugar: { id: r.id, nombre: r.lugar, lat: r.lat, lon: r.lon, km: r.km },
+      alEmpezar: () => { if (datos) datos.textContent = 'Preparando tu recorrido…'; },
+      alFallar: err => { if (datos) datos.textContent = err.message; setTimeout(() => { if (datos) datos.textContent = antes; }, 3000); }
+    }).finally(() => { repitiendo = false; });
   }
 
   /* ---------- 8. Abrir y cerrar la pantalla ---------- */

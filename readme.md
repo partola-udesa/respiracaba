@@ -138,7 +138,7 @@ La app se publica en **Vercel** con la carpeta `app/` como raíz del proyecto (*
    npx vercel dev                              # abre http://localhost:3000 con /api/ia funcionando
    ```
 
-La clave nunca va en el código ni en el repositorio. Los prompts están versionados en `prompts/prompts_v3.md`.
+La clave nunca va en el código ni en el repositorio. Los prompts están versionados en `prompts/prompts_v5.md`.
 
 ### Claves y servicios externos
 Todo está anotado en `app/config.js`. Plantilla de variables: `.env.example` (en la raíz).
@@ -151,12 +151,13 @@ Todo está anotado en `app/config.js`. Plantilla de variables: `.env.example` (e
 | Groq | IA (modelos gpt-oss) | **Sí:** `GROQ_API_KEY` | Vercel → Settings → Environment Variables (nunca en `app/`, salvo `app/api/`) |
 
 ### Dónde entra la IA en el código
-Buscar `[API IA]` en `app/`. Los prompts están en `app/api/ia.js` y documentados en `prompts/prompts_v4.md`. La IA siempre interpreta datos que ya calculó la app (dato duro) y se muestra con el estilo de "inferencia".
+Buscar `[API IA]` en `app/`. Los prompts están en `app/api/ia.js` y documentados en `prompts/prompts_v5.md`. La IA siempre interpreta datos que ya calculó la app (dato duro) y se muestra con el estilo de "inferencia".
 
 | Dónde | Qué hace | Estado |
 |---|---|---|
 | "Definí tu recorrido" → "Contalo con tus palabras" | Texto libre → partida, llegada, km, horario y condiciones (tarea `busqueda`). La app busca los lugares y completa el formulario; el runner revisa. | Funciona |
-| "Tus recorridos ideales" y detalle | Título, explicación y recomendado de los 3 recorridos (tarea `recorridos`). Si una preferencia falló antes, el recomendado lo fija el algoritmo. | Funciona |
+| "Tus recorridos ideales" y detalle | Explicación de los 3 recorridos según las preferencias y la regla de terreno del nivel (tarea `recorridos`). El orden y el recomendado los fija siempre el algoritmo. | Funciona |
+| Perfil → "Tu nivel" | Con cinco preguntas (frecuencia, aguante, antigüedad, otra actividad física y por dónde corre; cada una admite "No sé") estima el nivel del runner de 1 a 10 (tarea `nivel`). La app lo pasa a principiante / intermedio / avanzado, que define el terreno, la distancia y el ritmo. | Hecho; falta probarlo con la clave en Vercel |
 | Detalle → "Preguntale a RESPIRA" | Chat sobre el recorrido elegido, comparando con los otros dos (tarea `chat`) | Funciona |
 | "Tu experiencia" | Lo que el runner responde ajusta los pesos del algoritmo y se manda a la IA como `aprendizaje` (sin llamada propia) | Funciona |
 | Comentario → tarea `experiencia` | Detectar quejas fuera de las preferencias ("había mucha gente") | Fuera de alcance (ver `decisiones.md`) |
@@ -177,4 +178,4 @@ Si la IA no responde (sin clave, sin conexión o demasiadas consultas), la app s
 | `prompts/` | Prompts del LLM, versionados (`prompts_v1.md`, `_v2`…) |
 | `diseno/` | Referencias (`referencias/`) y prototipos (`prototipos/`, una carpeta por versión) |
 | `entregas/` | Estado del proyecto en cada entrega (`entrega_N/`: capturas de la app y link al sitio) |
-| `app/` | Solo lo que se publica en Vercel: la página (`index.html`), los estilos (`estilos.css`), el comportamiento (`app.js`), la rueda y la balanza (`selectores.js`), las condiciones y su dataset (`datos.js`), el armado de recorridos (`red.js`), el buscador de lugares (`buscador.js`), el mapa (`mapa.js`), `clima.js` (pronóstico), `ia.js` (cliente de la IA), `api/ia.js` (función que llama a Groq) `config.js` (servicios y claves) y `datos/` (red de calles con índice por tramo y lugares, de `codigo/construir_red_respirabilidad.py`; polen y agua por tramo, de `codigo/construir_capas_alergias_agua.py`) |
+| `app/` | Solo lo que se publica en Vercel: la página (`index.html`), los estilos (`estilos.css`), el comportamiento (`app.js`), la rueda y la balanza (`selectores.js`), las condiciones y su dataset (`datos.js`), el armado de recorridos (`red.js`), el buscador de lugares (`buscador.js`), el mapa (`mapa.js`), `clima.js` (pronóstico), `ia.js` (cliente de la IA), `api/ia.js` (función que llama a Groq) `config.js` (servicios y claves) y `datos/` (red de calles con índice por tramo y lugares, de `codigo/construir_red_respirabilidad.py`; polen y agua por tramo, de `codigo/construir_capas_alergias_agua.py`; subidas por tramo, de `codigo/construir_capa_subidas.py`) |

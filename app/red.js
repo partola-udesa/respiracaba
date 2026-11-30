@@ -15,7 +15,8 @@
 (function () {
   const URL_RED = 'datos/red.js';     // define window.RESPIRA_RED (se carga con <script> para que funcione también sin servidor)
   const URL_CAPAS = 'datos/capas.js'; // define window.RESPIRA_CAPAS: polen por tramo (también trae agua, que ya no se usa)
-  const FACTORES = ['vegetacion', 'aire', 'ruido', 'transito', 'sombra', 'terreno', 'luz'];
+  const URL_SUBIDAS = 'datos/subidas.js';   // v16: define window.RESPIRA_SUBIDAS: tramos con incline en OSM (codigo/construir_capa_subidas.py)
+  const FACTORES = ['vegetacion', 'aire', 'ruido', 'transito', 'sombra', 'terreno', 'luz', 'circuito'];   // v16: circuito = cerca de donde corren los runners
   const SECTORES = ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'];
   let red = null, cargando = null;
 
@@ -23,7 +24,8 @@
   function cargar() {
     if (red) return Promise.resolve(red);
     if (cargando) return cargando;
-    cargando = Promise.all([cargarScript(URL_RED, 'RESPIRA_RED'), cargarScript(URL_CAPAS, 'RESPIRA_CAPAS')]).then(([j, capas]) => {
+    // las subidas son opcionales: si el archivo no está, la app sigue sin ellas
+    cargando = Promise.all([cargarScript(URL_RED, 'RESPIRA_RED'), cargarScript(URL_CAPAS, 'RESPIRA_CAPAS'), cargarScript(URL_SUBIDAS, 'RESPIRA_SUBIDAS').catch(() => null)]).then(([j, capas, subidas]) => {
       const E = j.escala_coordenadas, t = j.tramos;
       const nN = j.nodos.lon.length, nT = t.a.length;
       const lon = Float64Array.from(j.nodos.lon, v => v / E), lat = Float64Array.from(j.nodos.lat, v => v / E);
@@ -52,6 +54,16 @@
         polen: Object.fromEntries(Object.entries(capas.polen).map(([k, v]) => [k, { cerca: base36(v.cerca), sectores: base36(v.sectores), tope: v.tope_100m || 10 }]))
       };
       if (capas.tramos !== nT) console.warn('capas.js no coincide con red.js: volvé a correr codigo/construir_capas_alergias_agua.py');
+      red.circuito = cercaniaCircuitos(red);
+      red.firma = `${j.generado}:${nT}`;   // v17: identifica esta red; un trayecto guardado solo vale con la misma red
+      // v16: 1 = subida: rampa, pasarela o puente (OSM incline) o pendiente de 4 % o más (curvas de nivel de la Ciudad)
+      red.subida = new Uint8Array(nT); red.pendiente = new Uint8Array(nT);   // pendiente en %, 0 = sin dato
+      if (subidas && subidas.tramos === nT) {
+        subidas.subida.forEach(e => { red.subida[e] = 1; });
+        Object.entries(subidas.pendiente || {}).forEach(([e, p]) => { red.pendiente[+e] = p; });
+      }
+      else if (subidas) console.warn('subidas.js no coincide con red.js: volvé a correr codigo/construir_capa_subidas.py');
+      delete globalThis.RESPIRA_SUBIDAS;
       delete globalThis.RESPIRA_RED; delete globalThis.RESPIRA_CAPAS;   // ya se copió a estructuras compactas: se libera la memoria
       return red;
     });
@@ -95,6 +107,23 @@
       }
     }
     return { nodo: mejor, distancia: dMejor };
+  }
+
+  /* ---------- 1b. v16 · Cerca de los circuitos de runners (0–100 por tramo) ----------
+     100 a menos de 500 m de un circuito de CIRCUITOS_RUNNER (datos.js), baja en línea recta hasta 0 a 1,5 km.
+     Es un criterio del equipo (lista curada), no un dato medido: así se lo presenta también a la IA. */
+  function cercaniaCircuitos(r) {
+    const v = new Uint8Array(r.nT), cerca = 500, lejos = 1500;
+    const pts = CIRCUITOS_RUNNER.map(c => [c.lon, c.lat]);
+    if (!pts.length) return v;
+    const kx = 111320 * Math.cos(-34.6 * Math.PI / 180), ky = 110540;
+    for (let e = 0; e < r.nT; e++) {
+      const lon = (r.lon[r.a[e]] + r.lon[r.b[e]]) / 2, lat = (r.lat[r.a[e]] + r.lat[r.b[e]]) / 2;
+      let d = Infinity;
+      for (const [x, y] of pts) d = Math.min(d, Math.hypot((lon - x) * kx, (lat - y) * ky));
+      v[e] = d <= cerca ? 100 : d >= lejos ? 0 : Math.round(100 * (lejos - d) / (lejos - cerca));
+    }
+    return v;
   }
 
   /* ---------- 2. Puntaje según las preferencias y costo de cada tramo ---------- */
@@ -197,11 +226,18 @@
   // si tiene riesgo de polen. polenActual lo arma armarRecorridos antes de buscar.
   let polenActual = null;
   const LAMBDA_POLEN = 3;
+  // v16: tramos con terreno por debajo del mínimo del nivel (NIVEL_A_RECORRIDO) cuestan ×3: casi nunca se eligen
+  let terrenoMinimo = 0;
+  const PENAL_TERRENO = 3;
+  // v16: cuánto más cuesta un tramo marcado como subida (NIVEL_A_RECORRIDO.subida: 1 = nada)
+  let penalSubida = 1;
   function costos(pref, lambda, penal) {
     const c = new Float32Array(red.nT), pol = polenActual && polenActual.r;
     for (let i = 0; i < red.nT; i++) {
       c[i] = red.largo[i] * (1 + lambda * (100 - pref[i]) / 100) * (penal ? penal[i] : 1);
       if (pol) c[i] *= 1 + LAMBDA_POLEN * pol[i] / 100;
+      if (red.terreno[i] < terrenoMinimo) c[i] *= PENAL_TERRENO;
+      if (red.subida[i]) c[i] *= penalSubida;
     }
     return c;
   }
@@ -233,28 +269,29 @@
   }
 
   /* ---------- 4. Las tres opciones ---------- */
-  async function armarRecorridos({ desde, hasta, circular, km, factores, pesos = {}, nocturno = false, alergias = [], fecha = new Date(), viento = null }) {
+  async function armarRecorridos({ desde, hasta, circular, km, factores, pesos = {}, nocturno = false, alergias = [], fecha = new Date(), viento = null, minimoTerreno = 0, castigoSubida = 1 }) {
     await cargar();
     polenActual = riesgoPolen(alergias, fecha, viento);
+    terrenoMinimo = minimoTerreno; penalSubida = castigoSubida;
     const A = esquinaCercana(desde.lon, desde.lat);
     if (A.distancia > 500) throw new Error('El punto de partida está lejos de las calles de la Ciudad.');
     const B = circular ? A : esquinaCercana(hasta.lon, hasta.lat);
     if (B.distancia > 500) throw new Error('El punto de llegada está lejos de las calles de la Ciudad.');
     const pref = puntajePreferencias(factores, nocturno, pesos);
     const objetivo = km ? km * 1000 : null;
-    const listas = [];
+    const listas = [], candidatos = [];
 
     if (circular) {
       // Vuelta en triángulo: A → V1 → V2 → A. Tres direcciones distintas.
       const meta = objetivo || 5000;
-      for (const base of [0, 120, 240]) {
+      const triangulo = (base, penalBase) => {
         // Se prueba un triángulo y, si quedó muy largo o muy corto (por el río, las vías o un parque), se ajusta el tamaño.
         let mejor = null;
         for (const giro of [0, 35, -35]) {               // si en esa dirección no se puede (río, vías), se gira un poco
           let d = meta / 4.1;
           for (let intento = 0; intento < 4; intento++) {
             const v1 = puntoA(A.nodo, d, base + giro - 40), v2 = puntoA(A.nodo, d, base + giro + 40);
-            const p = porPuntos([A.nodo, v1, v2, A.nodo], pref, 2.5);
+            const p = porPuntos([A.nodo, v1, v2, A.nodo], pref, 2.5, penalBase);
             if (!p) break;
             const largo = p.reduce((s, x) => s + red.largo[x.tramo], 0);
             if (!mejor || Math.abs(largo - meta) < Math.abs(mejor.largo - meta)) mejor = { p, largo };
@@ -263,18 +300,27 @@
           }
           if (mejor && Math.abs(mejor.largo - meta) / meta < 0.15) break;
         }
-        if (mejor) listas.push(mejor.p);
-      }
+        return mejor && Math.abs(mejor.largo - meta) / meta < 0.3 ? mejor.p : null;
+      };
+      for (const base of [0, 120, 240]) listas.push(triangulo(base));
+      // v16: si salen parecidas, se prueban vueltas hacia otras direcciones, evitando las calles ya usadas
+      for (const base of [60, 180, 300, 30, 150, 270]) candidatos.push(penal => triangulo(base, penal));
     } else {
       const directo = camino(A.nodo, B.nodo, costos(pref, 0));
       if (!directo) throw new Error('No encontramos un camino entre esos dos puntos.');
       const largoDirecto = directo.reduce((s, p) => s + red.largo[p.tramo], 0);
+      // v16: si salen parecidas, se prueba pasar por un punto al costado (izquierda o derecha, más cerca o más lejos)
+      const r = rumbo(A.nodo, B.nodo), mitad = largoDirecto / 2, tope = Math.max(objetivo || 0, largoDirecto) * 1.6;
+      for (const cuanto of [0.35, 0.6]) for (const lado of [-1, 1]) candidatos.push(penal => {
+        const d = Math.max(150, largoDirecto * cuanto), ang = Math.atan2(d, mitad) * 180 / Math.PI;
+        const p = porPuntos([A.nodo, puntoA(A.nodo, Math.hypot(mitad, d), r + lado * ang), B.nodo], pref, 1.2, penal);
+        return p && largoDe(p) <= tope ? p : null;
+      });
       if (objetivo && objetivo > largoDirecto * 1.3) {
         // Hay que dar una vuelta para llegar a los km pedidos: se pasa por un punto al costado del camino directo.
-        const r = rumbo(A.nodo, B.nodo), mitad = largoDirecto / 2;
         const desvio = Math.sqrt(Math.max(0, (objetivo / 2.5) ** 2 - mitad ** 2));
-        // Tres desvíos: a la izquierda, a la derecha y uno más corto a la derecha.
-        for (const [lado, cuanto] of [[-1, 1], [1, 1], [1, 0.55]]) {
+        // Tres desvíos: a la izquierda, a la derecha y uno más corto a la izquierda.
+        for (const [lado, cuanto] of [[-1, 1], [1, 1], [-1, 0.55]]) {
           const d = desvio * cuanto, lejos = Math.hypot(mitad, d), ang = Math.atan2(d, mitad) * 180 / Math.PI;
           const p = porPuntos([A.nodo, puntoA(A.nodo, lejos, r + lado * ang), B.nodo], pref, cuanto === 1 ? 2.5 : 1);
           if (p) listas.push(p);
@@ -289,7 +335,77 @@
         listas.push(r1, r2, r3);
       }
     }
-    return listas.filter(Boolean).map(p => describir(p, pref, nocturno, polenActual));
+    return diversificar(listas, candidatos).map(p => describir(p, pref, nocturno, polenActual));
+  }
+
+  /* ---------- 4b. v16 · Opciones distintas entre sí ----------
+     Dos opciones son "parecidas" si comparten más de la mitad de su largo. Se quedan las calculadas que no se parecen
+     a una anterior y, si faltan, se prueban los candidatos (otras direcciones o desvíos), penalizando ×4 las calles
+     ya usadas. Si aun así no se llega a tres distintas, se completa con las originales: mejor tres parecidas que menos. */
+  const SOLAPE_MAX = 0.5;
+  const largoDe = p => p.reduce((s, x) => s + red.largo[x.tramo], 0);
+  function solape(p, q) {
+    const en = new Set(q.map(x => x.tramo));
+    let s = 0;
+    for (const x of p) if (en.has(x.tramo)) s += red.largo[x.tramo];
+    return s / Math.max(1, largoDe(p));
+  }
+  const distinta = (p, elegidas) => elegidas.every(q => solape(p, q) <= SOLAPE_MAX && solape(q, p) <= SOLAPE_MAX);
+  function diversificar(listas, candidatos) {
+    const elegidas = [];
+    for (const p of listas) if (p && distinta(p, elegidas)) elegidas.push(p);
+    for (const candidato of candidatos) {
+      if (elegidas.length >= 3) break;
+      const penal = new Float32Array(red.nT).fill(1);
+      elegidas.forEach(q => penalizar(penal, q, 4));
+      const p = candidato(penal);
+      if (p && distinta(p, elegidas)) elegidas.push(p);
+    }
+    for (const p of listas) { if (elegidas.length >= 3) break; if (p && !elegidas.includes(p)) elegidas.push(p); }
+    return elegidas;
+  }
+
+  /* ---------- 4c. v16 · Volver a hacer una corrida guardada ----------
+     Sigue el trazo guardado (hasta 48 puntos): va de esquina en esquina por el camino más corto entre puntos seguidos,
+     así sale el mismo recorrido, y lo describe con los datos de hoy (polen, viento, nivel). */
+  /* v17 · Repetir un trayecto guardado tal cual: los mismos tramos, en el mismo orden y sentido. Solo se recalculan los
+     datos de hoy (polen según la fecha y el viento). Devuelve null si el trayecto se guardó con otra red de calles
+     (otra versión de red.js) o si no es un camino continuo: en ese caso se usa rehacerRecorrido con el trazo. */
+  async function recorridoGuardado({ ruta, firma, factores, pesos = {}, nocturno = false, alergias = [], fecha = new Date(), viento = null }) {
+    await cargar();
+    if (!ruta || !ruta.length || firma !== red.firma) return null;
+    const pasos = ruta.map(n => n < 0 ? { tramo: -n - 1, alReves: true } : { tramo: n, alReves: false });
+    if (pasos.some(p => !(p.tramo >= 0 && p.tramo < red.nT))) return null;
+    // cada tramo tiene que empezar donde terminó el anterior
+    const fin = p => p.alReves ? red.a[p.tramo] : red.b[p.tramo], inicio = p => p.alReves ? red.b[p.tramo] : red.a[p.tramo];
+    for (let i = 1; i < pasos.length; i++) if (inicio(pasos[i]) !== fin(pasos[i - 1])) return null;
+    polenActual = riesgoPolen(alergias, fecha, viento);
+    const pref = puntajePreferencias(factores, nocturno, pesos);
+    return describir(pasos, pref, nocturno, polenActual);
+  }
+
+  /* Para corridas guardadas antes de v17 (solo tienen el trazo): se arma un camino que siga esos puntos. Es aproximado. */
+  async function rehacerRecorrido({ trazo, factores, pesos = {}, nocturno = false, alergias = [], fecha = new Date(), viento = null }) {
+    await cargar();
+    polenActual = riesgoPolen(alergias, fecha, viento);
+    terrenoMinimo = 0; penalSubida = 1;   // se repite tal cual: ni el nivel ni el terreno lo desvían
+    // Solo los puntos del trazo que caen sobre una esquina (a menos de 25 m): uno a mitad de cuadra puede quedar más
+    // cerca de una esquina de la calle paralela y desviar el recorrido. Si quedan muy pocos, se aceptan hasta 150 m.
+    const esquinas = max => {
+      const nodos = [];
+      for (const [lat, lon] of trazo || []) {
+        const n = esquinaCercana(lon, lat);
+        if (n.distancia < max && n.nodo !== nodos[nodos.length - 1]) nodos.push(n.nodo);
+      }
+      return nodos;
+    };
+    let nodos = esquinas(25);
+    if (nodos.length < 4) nodos = esquinas(150);
+    if (nodos.length < 2) throw new Error('No pudimos volver a armar este recorrido.');
+    const pref = puntajePreferencias(factores, nocturno, pesos);
+    const p = porPuntos(nodos, pref, 0);
+    if (!p) throw new Error('No pudimos volver a armar este recorrido.');
+    return describir(p, pref, nocturno, polenActual);
   }
 
   /* Km del camino más corto por las calles entre dos puntos (v11: distancia automática en "Definí tu recorrido") */
@@ -297,9 +413,9 @@
     await cargar();
     const A = esquinaCercana(desde.lon, desde.lat), B = esquinaCercana(hasta.lon, hasta.lat);
     if (A.distancia > 500 || B.distancia > 500) throw new Error('Uno de los puntos está lejos de las calles de la Ciudad.');
-    const pol = polenActual; polenActual = null;   // el más corto de verdad, sin el desvío por polen
+    const pol = polenActual, min = terrenoMinimo, sub = penalSubida; polenActual = null; terrenoMinimo = 0; penalSubida = 1;   // el más corto de verdad, sin desvíos
     const c = camino(A.nodo, B.nodo, costos(new Float32Array(red.nT), 0));
-    polenActual = pol;
+    polenActual = pol; terrenoMinimo = min; penalSubida = sub;
     if (!c) throw new Error('No encontramos un camino entre esos dos puntos.');
     return c.reduce((s, p) => s + red.largo[p.tramo], 0);
   }
@@ -465,7 +581,8 @@
 
   // evitar: lugares de las otras letras de la palabra. En toda la Ciudad, entre los lugares donde la letra se lee
   // bien, se prefieren los que quedan a más de 1,5 km de las otras: la palabra recorre varios barrios.
-  async function armarLetra({ trazos, zona = null, fijo = null, proporcion = 0.7, factores = [], nocturno = false, pesos = {}, evitar = [] }) {
+  // v17 · altos: para un dibujo del runner, los dos tamaños a probar (alto de la figura en metros, según los km que pidió)
+  async function armarLetra({ trazos, zona = null, fijo = null, proporcion = 0.7, factores = [], nocturno = false, pesos = {}, evitar = [], altos = null }) {
     await cargar();
     const pref = puntajePreferencias(factores, nocturno, pesos), lambda = 0.35;
     const diagonal = trazos.some(t => t.some((p, i) => i && Math.abs(p[0] - t[i - 1][0]) > 0.05 && Math.abs(p[1] - t[i - 1][1]) > 0.05));
@@ -476,7 +593,7 @@
     }
     if (!elegido) {
       // Las letras con diagonales van más grandes: el "serrucho" de la grilla queda más fino y la letra se lee mejor
-      const ALTOS = diagonal ? [950, 1150] : [700, 900], prueba = [];
+      const ALTOS = altos || (diagonal ? [950, 1150] : [700, 900]), prueba = [];
       // Pasada rápida: todos los lugares, un tamaño, giro de la grilla (y otros tres giros si la letra tiene diagonales)
       for (const n of candidatos(zona)) {
         const g = rumboLocal(n) * Math.PI / 180, giros = diagonal ? [g, g + Math.PI / 4, g + Math.PI / 8, g - Math.PI / 8] : [g];
@@ -529,7 +646,7 @@
   /* ---------- 5. Describir un recorrido: geometría, índice y datos duros ---------- */
   function describir(pasos, pref, nocturno, polen) {
     const E = 1e5;
-    let largo = 0, sIndice = 0, sPref = 0, sArb = 0, sDb = 0, sNo2 = 0, sPolen = 0;
+    let largo = 0, sIndice = 0, sPref = 0, sArb = 0, sDb = 0, sNo2 = 0, sPolen = 0, subida = 0;
     const arbolesAlLado = {};
     const sF = Object.fromEntries(FACTORES.map(f => [f, 0]));
     const porCalle = new Map(), tramos = [], coords = [];
@@ -537,6 +654,7 @@
       const L = red.largo[e];
       largo += L; sIndice += red.indice[e] * L; sPref += pref[e] * L;
       sArb += red.arboles_100m[e] * L; sDb += red.db_dia[e] * L; sNo2 += red.no2[e] * L;
+      if (red.subida[e]) subida += L;
       if (polen) { sPolen += polen.r[e] * L; for (const { a } of polen.activas) arbolesAlLado[a] = (arbolesAlLado[a] || 0) + red.polen[a].cerca[e]; }
       for (const f of FACTORES) sF[f] += (f === 'ruido' ? red[nocturno ? 'ruido_noche' : 'ruido_dia'][e] : red[f][e]) * L;
       if (red.nombre[e] >= 0) { const n = red.nombres[red.nombre[e]]; porCalle.set(n, (porCalle.get(n) || 0) + L); }
@@ -545,7 +663,7 @@
       for (let k = 0; k < g.length; k += 2) pts.push([g[k + 1] / E, g[k] / E]);
       pts.push([red.lat[red.b[e]], red.lon[red.b[e]]]);
       if (alReves) pts.reverse();
-      tramos.push({ coords: pts, indice: red.indice[e], polen: polen ? polen.r[e] : 0 });
+      tramos.push({ coords: pts, indice: red.indice[e], polen: polen ? polen.r[e] : 0, subida: red.subida[e], pendiente: red.pendiente[e], largo: L });
       coords.push(...(coords.length ? pts.slice(1) : pts));
     }
     const prom = s => Math.round(s / Math.max(largo, 1));
@@ -554,7 +672,7 @@
       largo: Math.round(largo), km: Math.round(largo / 100) / 10,
       indice: prom(sIndice), preferencias: prom(sPref),
       factores: Object.fromEntries(FACTORES.map(f => [f, prom(sF[f])])),
-      datos: { arboles_100m: Math.round(sArb / Math.max(largo, 1) * 10) / 10, db: prom(sDb), no2: prom(sNo2) },
+      datos: { arboles_100m: Math.round(sArb / Math.max(largo, 1) * 10) / 10, db: prom(sDb), no2: prom(sNo2), subida_m: Math.round(subida) },
       polen: polen ? {
         riesgo: prom(sPolen),                                  // 0–100, promedio pesado por largo
         nivel: prom(sPolen) >= 45 ? 'alto' : prom(sPolen) >= 18 ? 'medio' : 'bajo',
@@ -562,8 +680,32 @@
         viento: polen.viento, mes: polen.mes
       } : null,
       calles, tramos: unirTramos(tramos), coords,
-      tramosPolen: polen ? tramos.filter(t => t.polen >= 45).map(t => t.coords) : []   // para marcarlos en el mapa
+      // v17: el trayecto exacto, para guardarlo y repetirlo igual: índice de cada tramo en orden; negativo = recorrido al revés
+      ruta: pasos.map(({ tramo, alReves }) => alReves ? -(tramo + 1) : tramo),
+      tramosPolen: polen ? tramos.filter(t => t.polen >= 45).map(t => t.coords) : [],   // para marcarlos en el mapa
+      zonasSubida: zonasDeSubida(tramos)                                                  // v16: un ícono por zona en el mapa
     };
+  }
+
+  // v16: los tramos de subida seguidos forman una zona (una barranca, una rampa o un puente suelen ser varios tramos).
+  // Cada zona da un punto (el del medio) y sus metros; las de menos de 15 m no se marcan (cortes de la geometría).
+  function zonasDeSubida(tramos) {
+    const zonas = [];
+    let actual = null;
+    for (const t of tramos) {
+      if (!t.subida) { actual = null; continue; }
+      if (!actual) zonas.push(actual = { coords: [], metros: 0, pendiente: 0 });
+      actual.coords.push(...t.coords); actual.metros += t.largo; actual.pendiente = Math.max(actual.pendiente, t.pendiente);
+    }
+    // Zonas a menos de 150 m entre sí (por ejemplo, las dos rampas de una misma pasarela) van en un solo ícono
+    const juntas = [];
+    for (const z of zonas.filter(z => z.metros >= 15)) {
+      const punto = z.coords[Math.floor(z.coords.length / 2)];
+      const cerca = juntas.find(j => metros(j.punto[1], j.punto[0], punto[1], punto[0]) < 150);
+      if (cerca) { cerca.metros += Math.round(z.metros); cerca.pendiente = Math.max(cerca.pendiente, z.pendiente); }
+      else juntas.push({ punto, metros: Math.round(z.metros), pendiente: z.pendiente });
+    }
+    return juntas;
   }
   // Une tramos seguidos con índice parecido, para dibujar menos líneas en el mapa
   function unirTramos(tramos) {
@@ -609,5 +751,5 @@
     return { calles: calles.slice(0, 2), distancia: Math.round(c.distancia), lon: red.lon[c.nodo], lat: red.lat[c.nodo] };
   }
 
-  globalThis.RespiraRed = { esquinaConNombre, cargar, cargarScript, armarRecorridos, distanciaDirecta, armarLetra, promedioCiudad, indiceZona, buscarEsquina, metros, get fuentes() { return red && red.fuentes; } };
+  globalThis.RespiraRed = { esquinaConNombre, cargar, cargarScript, armarRecorridos, recorridoGuardado, rehacerRecorrido, get firma() { return red && red.firma; }, distanciaDirecta, armarLetra, promedioCiudad, indiceZona, buscarEsquina, metros, get fuentes() { return red && red.fuentes; } };
 })();

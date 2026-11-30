@@ -287,7 +287,6 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .tarjeta-accion--destacada .tarjeta-accion__descripcion, .tarjeta-accion--destacada > .icono { color: var(--acento-texto-2); }
 .tarjeta-accion--destacada .tarjeta-accion__icono { background: rgba(238,244,236,.12); color: var(--acento-texto); }
 
-.lista-corridas { display: flex; flex-direction: column; gap: var(--e12); }
 .vacio { padding: var(--e24); border-radius: var(--radio-tarjeta); border: 1px dashed var(--vidrio-borde); text-align: center; color: var(--texto-2); font-size: 15px; line-height: 1.5; }
 
 /* ---------- 15. CONDICIONES ---------- */
@@ -317,6 +316,7 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .mapa { position: relative; background: var(--mapa-fondo); overflow: hidden; }
 .mapa--fondo { position: absolute; inset: 0; z-index: 0; }
 .mapa--chico { height: 200px; border-radius: var(--radio-tarjeta); flex: none; border: 1px solid var(--vidrio-borde); }
+.mapa__girable { position: absolute; inset: 0; }   /* v17: el mapa que se gira queda dentro del marco, no tapa la pantalla */
 .mapa__degradado { position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(to bottom, rgba(231,236,230,.92) 0%, rgba(231,236,230,.55) 18%, rgba(231,236,230,0) 34%, rgba(213,221,214,0) 60%, rgba(213,221,214,.55) 100%); }
 .mapa__estado { position: absolute; z-index: 3; left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: var(--radio-boton);
@@ -350,6 +350,11 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .marcador::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; background: var(--acento-vivo); opacity: .35; z-index: -1; animation: latido 2s ease-out infinite; }
 .marcador--llegada { background: var(--acento); }
 .marcador--runner { background: var(--acento); width: 18px; height: 18px; }
+/* v16: inclinación en el recorrido (rampa, pasarela, puente o paso bajo nivel según OSM) */
+.marcador-subida { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--oscuro); border: 2px solid #fff; box-shadow: 0 2px 8px var(--sombra); cursor: help; }
+.marcador-subida svg { width: 16px; height: 16px; }
+.marcador-subida path:first-child { fill: var(--acento); }
+.marcador-subida path:last-child { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes latido { from { transform: scale(.6); opacity: .5; } to { transform: scale(2.4); opacity: 0; } }
 /* Etiquetas de cada ruta sobre el mapa: tocables */
 .etiqueta-ruta { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: var(--radio-boton); white-space: nowrap;
@@ -631,8 +636,6 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 /* Condición marcada por el perfil + aviso del perfil */
 .condicion__origen { display: inline-block; margin-bottom: 4px; padding: 2px 8px; border-radius: var(--radio-boton); background: var(--acento-texto); color: var(--acento); font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .condiciones--chicas .condicion__origen { font-size: 9px; }
-.aviso-perfil { display: flex; gap: var(--e12); padding: var(--e12) var(--e16); border-radius: var(--radio-m); background: rgba(16,32,15,.05); border: 1px solid var(--vidrio-borde); font-size: 13px; line-height: 1.45; }
-.aviso-perfil .icono { width: 20px; height: 20px; color: var(--acento-tinta); }
 
 /* ---------- 23. v11 · RESPIRA CHALLENGE (pirueta) ---------- */
 .etiqueta-challenge { align-self: flex-start; padding: 4px 10px; border-radius: var(--radio-boton); background: var(--acento); color: var(--acento-texto); font-size: 12px; font-weight: 600; letter-spacing: .08em; }
@@ -681,11 +684,10 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 
 /* v15 · El gráfico de fotos: "Tus corridas" (por fecha) y "Tu ranking" (de la más respirable a la menos).
    La altura de cada cápsula respecto de la línea punteada es la respirabilidad comparada con CABA. */
-.aviso-repetir { margin: 0; display: flex; align-items: center; gap: var(--e12); padding: var(--e12) var(--e20); border-radius: var(--radio-tarjeta);
-  background: var(--acento); color: var(--acento-texto); font-size: 14px; line-height: 1.35; }
-.aviso-repetir b { font-weight: 700; }
-.contenido--archivo .cuerpo b { color: var(--texto-1); font-weight: 700; }
-.onda { position: relative; height: 290px; margin: 0 calc(var(--e24) * -1); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; flex: none; }
+/* v16: la instrucción es una nota, no un aviso destacado */
+.aviso-repetir { margin: 0; display: flex; align-items: center; gap: var(--e8); font-size: 13px; line-height: 1.35; color: var(--texto-2); }
+.aviso-repetir .icono { flex: none; width: 18px; height: 18px; color: var(--acento-tinta); }
+.onda { position: relative; height: 340px;   /* v16: antes 290; con TOPE 76 nada se sale */ margin: 0 calc(var(--e24) * -1); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; flex: none; }
 .onda:active { cursor: grabbing; }
 .onda__escena, .onda__camino { position: absolute; inset: 0; }
 .onda__camino { width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -702,20 +704,20 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .capsula__valor:empty { display: none; }
 .capsula--foco .capsula__valor { background: var(--oscuro); color: var(--acento); }
 .capsula__pie { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 600; color: var(--texto-3); }
+.capsula__pie { padding: 0 6px; border-radius: var(--radio-boton); background: var(--fondo); }   /* v16: la línea punteada no cruza la fecha */
 /* línea de la calle promedio de CABA y el eje */
-.onda__ciudad, .onda__eje { position: absolute; pointer-events: none; }
-.onda__ciudad { left: 0; right: 0; top: 50%; border-top: 1.5px dashed rgba(16,32,15,.4); }
-.onda__ciudad span { position: absolute; left: var(--e24); top: 8px; padding: 2px 8px; border-radius: var(--radio-boton); background: rgba(255,255,255,.92); border: 1px solid var(--vidrio-borde); font-size: 11px; font-weight: 600; color: var(--texto-1); }
-.onda__eje { left: var(--e24); top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--texto-3); text-transform: uppercase; letter-spacing: .06em; }
-.onda__eje span:first-child::before { content: "↑ "; } .onda__eje span:last-child::before { content: "↓ "; }
-.onda__eje span:first-child { color: var(--acento-tinta); }
+.onda__ciudad { position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px dashed rgba(16,32,15,.4); pointer-events: none; }
+/* v16: rótulos afuera del gráfico (arriba "mejor"; abajo "peor" y la referencia de la línea punteada) */
+.onda-rotulos { display: flex; align-items: center; justify-content: space-between; gap: var(--e12); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
+.onda-rotulos__mejor { color: var(--acento-tinta); }
+.onda-rotulos__mejor::before { content: "↑ "; } .onda-rotulos__peor::before { content: "↓ "; }
+.onda-rotulos__ciudad { display: inline-flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; color: var(--texto-2); }
+.onda-rotulos__ciudad::before { content: ""; width: 18px; border-top: 1.5px dashed rgba(16,32,15,.5); }
 
 .archivo-foco { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-height: 72px; animation: aparecer .3s var(--curva); }
 .archivo-foco__fecha { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--texto-3); text-transform: capitalize; }
 .archivo-foco__lugar { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
 .archivo-foco__datos { font-size: 14px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
-.archivo-foco__vs { color: var(--acento-tinta); font-weight: 700; }
-.archivo-foco__vs--menos { color: var(--texto-2); }
 .etiqueta-ejemplo, .etiqueta-propia { padding: 2px 7px; border-radius: var(--radio-boton); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .etiqueta-ejemplo { background: rgba(16,32,15,.07); color: var(--texto-2); }
 .etiqueta-propia { background: var(--acento); color: var(--acento-texto); }
@@ -748,6 +750,79 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 @keyframes entrar-foto { from { opacity: 0; transform: rotate(-12deg) translateY(30px) scale(.8); } to { opacity: 1; transform: rotate(5deg); } }
 .tarjeta-accion--archivo { flex-direction: column; align-items: stretch; gap: 0; }
 .tarjeta-accion__fila { display: flex; align-items: center; gap: var(--e16); }
+
+/* v16 · TU NIVEL: cuatro preguntas en un bloque, cada una con opciones parejas (como los segmentos),
+   y el nivel de 1 a 10 que estima la IA como una regla con la curva lima en el valor */
+.cuestionario { display: flex; flex-direction: column; gap: var(--e16); padding: var(--e16); border-radius: var(--radio-tarjeta); background: rgba(255,255,255,.6); border: 1px solid var(--vidrio-borde); }
+.cuestionario__cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e12); }
+.cuestionario__cuenta { flex: none; padding: 3px 10px; border-radius: var(--radio-boton); background: var(--oscuro); color: var(--acento); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.preguntas-nivel { display: flex; flex-direction: column; }
+.pregunta-nivel { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pregunta-nivel + .pregunta-nivel { margin-top: var(--e16); padding-top: var(--e16); border-top: 1px solid var(--linea); }
+.pregunta-nivel__texto { float: left; display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; margin-bottom: var(--e12);   /* float: el legend queda dentro del bloque y no sobre el borde */ font-size: 15px; font-weight: 600; color: var(--texto-1); }
+.pregunta-nivel__num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--texto-1);
+  font-size: 12px; font-weight: 700; transition: background .25s, color .25s, border-color .25s; }
+.pregunta-nivel--hecha .pregunta-nivel__num { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.opciones-nivel { clear: both; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--radio-boton); background: rgba(16,32,15,.06); }
+.opcion-nivel { min-height: 40px; padding: 0 4px; border-radius: var(--radio-boton); font-size: 13px; font-weight: 600; color: var(--texto-2); white-space: nowrap;
+  transition: background .25s, color .25s, transform .15s; }
+.opcion-nivel:active { transform: scale(.96); }
+.opcion-nivel[aria-pressed="true"] { background: var(--oscuro); color: var(--acento); }
+/* "No sé": salida discreta a la derecha de cada pregunta; al elegirla, las opciones quedan atenuadas */
+.pregunta-nivel__pregunta { flex: 1; min-width: 0; }
+.pregunta-nivel__nose { flex: none; min-height: 32px; padding: 0 12px; border-radius: var(--radio-boton); border: 1px dashed var(--vidrio-borde);
+  font-size: 12px; font-weight: 600; color: var(--texto-2); transition: background .25s, color .25s, border-color .25s; }
+.pregunta-nivel__nose[aria-pressed="true"] { border-style: solid; border-color: var(--oscuro); background: var(--oscuro); color: var(--acento); }
+.pregunta-nivel--nose .opciones-nivel { opacity: .45; }
+.pregunta-nivel--nose .pregunta-nivel__num { background: transparent; border-style: dashed; border-color: var(--texto-2); color: var(--texto-2); }
+.nivel-resultado__nose { font-size: 13px !important; color: var(--texto-2) !important; padding: var(--e8) var(--e12); border-radius: var(--radio-s); background: rgba(255,255,255,.55); }
+
+.nivel-resultado { display: flex; flex-direction: column; gap: var(--e12); animation: aparecer .3s var(--curva); }
+.nivel-resultado .ia__etiqueta { margin-bottom: 0; }
+
+/* El gráfico del nivel: una línea plana que se eleva en el nivel; abajo los números del 1 al 10 */
+.nivel-resultado__categoria { font-size: 15px; font-weight: 700; color: var(--texto-1); }
+.nivel-resultado__categoria::first-letter { text-transform: uppercase; }
+.regla-nivel { display: block; width: 100%; height: auto; overflow: hidden; }
+.regla-nivel__linea { fill: none; stroke: var(--acento-tinta); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.regla-nivel__punto { fill: var(--acento); stroke: var(--acento-tinta); stroke-width: 2; }
+.regla-nivel__numeros text { fill: var(--texto-3); font-size: 9px; font-weight: 600; text-anchor: middle; font-family: var(--fuente); font-variant-numeric: tabular-nums; }
+.regla-nivel__numeros text.es-nivel { fill: var(--texto-1); font-size: 11px; font-weight: 800; }
+/* estimando: el pico va y viene */
+.regla-nivel--cargando .regla-nivel__linea { animation: buscar-nivel 1.6s ease-in-out infinite alternate; }
+@keyframes buscar-nivel { from { transform: translateX(-70px); } to { transform: translateX(70px); } }
+@keyframes trazar-regla { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* En el menú: debajo del objetivo, angosto; al abrirlo la línea se traza y aparece el punto */
+.menu__perfil:has(.menu__nivel:not([hidden])) { border-radius: 30px; }
+.menu__nivel { display: block; width: 170px; margin: var(--e4) 0 0 auto; }
+.menu.abierto .menu__nivel .regla-nivel__linea { stroke-dasharray: 1; animation: trazar-regla 1s .15s var(--curva) both; }
+.menu.abierto .menu__nivel .regla-nivel__punto { animation: aparecer .4s .8s var(--curva) both; }
+
+/* v17 · rama challenge-dibujo: dibujá una figura con el dedo y la app la arma con calles reales */
+#challenge:not(.modo-dibujo) .solo-dibujo, #challenge.modo-dibujo .solo-palabra { display: none !important; }
+#challenge-modos { align-self: flex-start; }
+.dibujo { display: flex; flex-direction: column; gap: var(--e12); }
+.dibujo__lienzo { position: relative; aspect-ratio: 1 / 1; max-height: 52vh; border-radius: var(--radio-tarjeta); background: #fff;
+  border: 1.5px dashed var(--campo-borde); overflow: hidden;
+  background-image: linear-gradient(var(--linea) 1px, transparent 1px), linear-gradient(90deg, var(--linea) 1px, transparent 1px); background-size: 28px 28px; }
+.dibujo__lienzo canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.dibujo__pista { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font-size: 14px; color: var(--texto-3); pointer-events: none; }
+.dibujo__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e8); }
+.dibujo__acciones .chip { min-height: 36px; font-size: 13px; }
+.dibujo__km { margin-left: auto; }
+.dibujo__km .segmento { min-height: 32px; padding: 0 10px; font-size: 13px; }
+.dibujo__km .segmento[aria-pressed="true"]::before { display: none; }
+.dibujo-resultado { display: flex; flex-direction: column; gap: var(--e8); animation: aparecer .3s var(--curva); }
+.dibujo-resultado__fila { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e12); }
+.dibujo-resultado__caja { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.dibujo-resultado__caja > span { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: var(--radio-m); overflow: hidden; background: #fff; border: 1px solid var(--vidrio-borde); }
+#dibujo-tuyo svg { width: 100%; height: 100%; }   /* solo el dibujo: el mapa de al lado usa su propio svg (Leaflet) */
+/* el mapa se gira para que la figura quede derecha: va adentro de un marco con tamaño (como .letra__mapa) */
+.dibujo-resultado__mapa { position: absolute; inset: 0; }
+#dibujo-tuyo polyline { fill: none; stroke: var(--acento-tinta); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.dibujo-resultado__caja figcaption { font-size: 12px; font-weight: 600; color: var(--texto-2); text-align: center; }
+.dibujo-resultado__datos { margin: 0; font-size: 14px; color: var(--texto-1); text-align: center; font-variant-numeric: tabular-nums; }
 
 /* ---------- 26. v13 · PANTALLAS DE "RESPIRA FINAL?" AL DETALLE ----------
    Valores tomados de los frames 03, 05c, 06, 08, 09a/b, 11, 12, 13 y 14 (Figma `respiracaba`). */
@@ -788,6 +863,36 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .opcion-ruta__indice .numero { font-size: 26px; font-weight: 300; letter-spacing: -0.03em; }
 .opcion-ruta__leyenda { font-size: 12px; color: var(--texto-1); letter-spacing: 0; }
 .opcion-ruta[aria-checked="true"] { background: rgba(200,241,105,.12); border-color: #B9F03A; }
+/* v16 · opción de recorrido con formato de Google Maps: km grande, tiempo y llegada al lado, el resto en chico, índice en lima */
+.opcion-mapa { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--e12); width: 100%; padding: var(--e12) var(--e12) var(--e12) var(--e16);
+  border-radius: 16px; border: 1px solid rgba(22,58,30,.25); background: rgba(255,255,255,.6); text-align: left; transition: background .2s, border-color .2s, transform .15s; }
+.opcion-mapa:active { transform: scale(.98); }
+.opcion-mapa[aria-checked="true"] { background: rgba(200,241,105,.14); border-color: var(--acento-borde); box-shadow: inset 3px 0 0 var(--acento-tinta); }
+.opcion-mapa__km { display: flex; flex-direction: column; align-items: center; min-width: 52px; line-height: 1; color: var(--texto-1); }
+.opcion-mapa__km b { font-size: 32px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.opcion-mapa__km small { margin-top: 3px; font-size: 13px; font-weight: 600; color: var(--texto-2); }
+.opcion-mapa__textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 1px; }
+.opcion-mapa__tiempo { font-size: 13px; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.opcion-mapa__tiempo b { font-size: 17px; font-weight: 600; color: var(--texto-1); }
+.opcion-mapa__por { font-size: 13px; color: var(--texto-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opcion-mapa__datos { font-size: 12px; color: var(--texto-2); display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-variant-numeric: tabular-nums; }
+.opcion-mapa__datos > span { white-space: nowrap; }   /* cada dato baja entero, no "Terreno / regular" */
+.opcion-mapa__indice { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 64px; padding: 8px 10px; border-radius: 14px;
+  background: var(--acento-suave); color: var(--acento-texto); }
+.opcion-mapa__indice b { font-size: 24px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.opcion-mapa__indice b small { font-size: 13px; font-weight: 600; margin-left: 1px; }
+.opcion-mapa__indice > small { margin-top: 3px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--acento-texto-2); }
+.opcion-mapa[aria-checked="true"] .opcion-mapa__indice { background: var(--acento); }
+.opcion-mapa[aria-checked="true"] { animation: aparecer .25s var(--curva); }
+/* Las no elegidas, compactas: menos alto, km y tiempo más chicos, el índice sin fondo */
+.opcion-mapa--compacta { align-items: center; padding-block: var(--e8); background: transparent; border-color: var(--linea); }
+.opcion-mapa--compacta .opcion-mapa__km { flex-direction: row; align-items: baseline; gap: 3px; min-width: 52px; justify-content: center; }
+.opcion-mapa--compacta .opcion-mapa__km b { font-size: 20px; }
+.opcion-mapa--compacta .opcion-mapa__km small { margin: 0; font-size: 12px; }
+.opcion-mapa--compacta .opcion-mapa__tiempo b { font-size: 14px; }
+.opcion-mapa--compacta .opcion-mapa__por { font-size: 12px; }
+.opcion-mapa--compacta .opcion-mapa__indice { background: none; padding: 0 6px; min-width: 0; }
+.opcion-mapa--compacta .opcion-mapa__indice b { font-size: 18px; color: var(--texto-2); }
 .etiqueta-polen--bajo { color: var(--texto-1); }
 .etiqueta-polen--bajo .icono { color: var(--acento-tinta); }
 
@@ -818,7 +923,7 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 /* 11 · Tu recorrido completado (variante de números grandes) */
 #completado .datos-fila--tarjeta { border-color: #85A63A; background: rgba(255,255,255,.06); padding: 24px 20px; }
 #completado .datos-fila--tarjeta .dato + .dato { border-left-color: #0A0F0C; }
-#completado .datos-fila--tarjeta .dato b { font-size: 45px; font-weight: 500; line-height: 1.2; color: #4A640C; }
+#completado .datos-fila--tarjeta .dato b { font-size: clamp(30px, 9vw, 40px); font-weight: 500; line-height: 1.2; color: #4A640C; white-space: nowrap; letter-spacing: -0.02em; }   /* v17: que "4:30" entre en su casillero */
 #completado .datos-fila--tarjeta .dato span { color: #0A0F0C; }
 #completado .respirabilidad { background: rgba(200,241,105,.36); border: 1px solid #A7C85C; box-shadow: none; }
 #completado .respirabilidad .barra { background: rgba(16,79,32,.25); }

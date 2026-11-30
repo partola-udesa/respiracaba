@@ -96,6 +96,10 @@
       el.addEventListener('animationend', () => { el.style.strokeDasharray = ''; }, { once: true });
     }
 
+    const textoSubida = z => `Subida de unos ${z.metros} m${z.pendiente ? ` (hasta ${z.pendiente} %)` : ''}`;
+    const ICONO_SUBIDA = z => L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14],
+      html: `<div class="marcador-subida" role="img" aria-label="${textoSubida(z)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16V8z"/><path d="M8 11.5 13 7.5M13 7.5h-3.4M13 7.5v3.4"/></svg></div>` });
+
     function dibujar({ animar = true, polen = false } = {}) {
       capas.forEach(c => c.remove());
       const acento = css('--acento'), tinta = css('--acento-tinta'), gris = css('--ruta-inactiva'), peligro = css('--peligro');
@@ -113,6 +117,9 @@
           L.polyline(r.coords, { color: acento, weight: 14, opacity: 0.3, className: 'ruta-brillo', interactive: false }).addTo(g);
           const linea = L.polyline(r.coords, { color: tinta, weight: 4.5, opacity: 1, lineJoin: 'round', lineCap: 'round', interactive: false }).addTo(g);
           if (polen) (r.tramosPolen || []).forEach(c => L.polyline(c, { color: peligro, weight: 5, opacity: 0.95, dashArray: '2 7', lineCap: 'round', interactive: false }).addTo(g));
+          // v16: un ícono donde el recorrido sube: barranca (curvas de nivel) o rampa, pasarela o puente (OSM incline)
+          (r.zonasSubida || []).forEach(z => L.marker(z.punto, { icon: ICONO_SUBIDA(z), keyboard: false, zIndexOffset: 500,
+            title: textoSubida(z) }).addTo(g));
           g.addTo(mapa);
           if (animar) animarDibujo(linea);
         } else {
@@ -126,7 +133,7 @@
           const medio = r.coords[Math.floor(r.coords.length * (0.22 + 0.22 * i))];
           const etiqueta = L.marker(medio, { keyboard: true, title: `Recorrido ${i + 1}`, zIndexOffset: activa ? 1000 : 0,
             icon: L.divIcon({ className: '', iconSize: [0, 0],
-              html: `<div class="etiqueta-ruta${activa ? ' etiqueta-ruta--activa' : ''}" role="button" aria-label="Elegir recorrido ${i + 1}"><b>${i + 1}</b>${conComaNum(r.km)} km <span>· ${r.indice}%</span></div>` }) });
+              html: `<div class="etiqueta-ruta${activa ? ' etiqueta-ruta--activa' : ''}" role="button" aria-label="Elegir el recorrido de ${conComaNum(r.km)} km">${conComaNum(r.km)} km <span>· ${r.indice}%</span></div>` }) });
           etiqueta.on('click', () => elegir(i, true));
           g.addLayer(etiqueta);
         }

@@ -9,6 +9,18 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Alternativa descartada:** …
 -->
 
+## 2026-11-30 — v16 y v17 en app/: nivel con preguntas, terreno y subidas, opciones como Google Maps y dibujo en el challenge
+- **Qué (perfil y nivel):** el perfil ya no pide edad, altura ni peso. El nivel sale de cinco preguntas (frecuencia, aguante, antigüedad, otra actividad física y por dónde corre), con "No sé" en cada una: la IA estima un número de 1 a 10 (tarea `nivel`) y la app lo pasa a principiante (1–3), intermedio (4–7) o avanzado (8–10). Si la IA no responde, una suma fija. Con "No sé" en frecuencia y aguante, 3 como máximo; en una de las dos, 7.
+- **Qué (terreno):** el nivel filtra el terreno (`NIVEL_A_RECORRIDO` en `datos.js`): el principiante no va por tierra, pasto ni adoquín (terreno ≥ 60), se acerca a circuitos donde suelen correr runners (lista curada por el equipo) y evita subidas; el intermedio, menos estricto; el avanzado, sin límite.
+- **Qué (subidas):** rampas, pasarelas y puentes de OSM (`incline`) más la pendiente de las calles con las curvas de nivel de la Ciudad ("Elevación terreno", BA Data): un tramo es subida desde 4 %. Se ven con un ícono en el mapa.
+- **Qué (opciones):** sin nombres por rasgo ("Más verde", "Mejor aire"), que prometían diferencias de 1 punto: como en Google Maps, cada opción dice por dónde pasa, con los km en grande, tiempo y hora de llegada, subida y terreno, y el índice. La elegida se ve completa y las otras compactas. El recomendado es el 1 (sin etiqueta) y las opciones se buscan más distintas entre sí.
+- **Qué (archivo y repetir):** "Repetí un trayecto" se une a "Tus recorridas"; repetir abre directo el recorrido con "Empezar a correr" y arma el trayecto exacto guardado (tramos en orden y sentido), sin cambios.
+- **Qué (challenge):** además de la palabra, se puede dibujar una figura con el dedo; la app la arma con calles reales del tamaño elegido (2 a 8 km).
+- **Qué (interfaz):** menos explicaciones, de dos renglones como máximo; "¿Cómo te sentiste?" pasa a "Tu experiencia"; ritmo en minutos y segundos.
+- **Por qué:** edad, altura y peso no cambiaban el recorrido; el nivel elegido a ojo dependía de cómo se percibe cada uno; el terreno y las subidas son lo que más le importa a quien empieza; los nombres de las opciones no siempre eran ciertos.
+- **Alternativa descartada:** pendientes con modelos de 30 m (SRTM, Copernicus, MDE-Ar), por su error en una cuadra; "Tus recorridas" como fichero de tarjetas apiladas (se probó y se volvió al gráfico de fotos); un gráfico de nivel tipo regla con brillo (se cambió por una línea que se eleva en el nivel).
+- **Detalle:** readmes de `diseno/prototipos/prototipo_funcional_v16/` y `_v17/`.
+
 ## 2026-11-24 — v14: mapa sin servidor y "Marcá en el mapa"
 - **Qué (mapa):** abriendo la app como archivo (bajada de GitHub), OpenStreetMap bloqueaba todas las teselas porque el navegador no manda `Referer`. La app detecta `file://` y pide las teselas al servidor de OpenStreetMap France (mismo mapa, no pide Referer); servida por web usa el servidor oficial. Se descartó volver a Esri para ese caso: el equipo quiere el mapa de OSM en todas las pantallas.
 - **Qué (pin):** en "Definí tu recorrido" la partida y la llegada se pueden marcar moviendo el mapa debajo de un pin fijo. El nombre sale de los datasets (espacio verde más cercano) o de la red de calles (esquina), sin servicios externos. Fuera de CABA no se puede elegir.

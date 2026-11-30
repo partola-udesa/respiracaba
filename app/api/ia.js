@@ -16,7 +16,9 @@
  *   { "tarea": "busqueda", "texto": "Quiero correr 8 km desde Plaza Italia mañana a las 7" }
  *     → { "datos": { "partida", "llegada", "km", "horario", "prioridades" } }
  *   { "tarea": "recorridos", "contexto": { "preferencias", "horario", "clima", "aprendizaje", "recorridos": [ … ] } }
- *     → { "datos": { "recomendado": 1, "recorridos": [{ "numero", "titulo", "explicacion" }] } }
+ *     → { "datos": { "recomendado": 1, "recorridos": [{ "numero", "explicacion" }]   (v16: sin título) } }
+ *   { "tarea": "nivel", "respuestas": { "¿Cuántas veces corrés por semana?": "2 o 3 veces", … } }
+ *     → { "datos": { "puntaje": 6, "explicacion": "…" } }
  */
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MODELO_CHAT = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
@@ -60,7 +62,8 @@ module.exports = async function handler(req, res) {
     if (cuerpo.tarea === 'chat') return await chat(res, cuerpo);
     if (cuerpo.tarea === 'busqueda') return await busqueda(res, cuerpo);
     if (cuerpo.tarea === 'recorridos') return await recorridos(res, cuerpo);
-    return responder(res, 400, { error: 'tarea tiene que ser "chat", "busqueda" o "recorridos"' });
+    if (cuerpo.tarea === 'nivel') return await nivel(res, cuerpo);
+    return responder(res, 400, { error: 'tarea tiene que ser "chat", "busqueda", "recorridos" o "nivel"' });
   } catch (e) {
     return responder(res, e.estado || 502, { error: e.message || 'No se pudo obtener la respuesta' });
   }
@@ -99,8 +102,9 @@ Si el runner tiene alergia a plátano, fresno o ligustro, cada recorrido trae "p
 Te paso esos números en el CONTEXTO. Tu tarea es interpretarlos para el runner, teniendo en cuenta sus preferencias, el horario y el clima si está.
 Si el CONTEXTO trae "aprendizaje", es lo que el runner respondió después de corridas anteriores: para cada preferencia, cuántas veces dijo que se cumplió, que se cumplió a medias o que no se cumplió. En ese caso la app ya ordenó los recorridos para cuidar lo que falló: el recorrido 1 es el que mejor lo cuida, así que "recomendado" es 1. En cada explicación, para la preferencia que falló, decí cómo le va a ese recorrido comparado con los otros, con el dato duro (por ejemplo "como la última vez te pareció ruidoso, este es el más silencioso de los tres: 57 dB según el Mapa de Ruido 2018"). No uses frases que generen duda como "no garantiza" o "puede ser un punto débil". Nunca califiques un puntaje con adjetivos absolutos ("buen nivel", "alto", "bajo"): describilo solo en comparación con los otros recorridos ("el más silencioso de los tres", "menos verde que el 1").
 Si el CONTEXTO trae "objetivo" y "recomendado_por_la_app", el runner cargó ese objetivo en su perfil y la app ya eligió con una regla fija qué recorrido recomendar ("motivo_de_la_app" dice la regla): "recomendado" es ese número, no lo cambies. En la explicación de ese recorrido decí en una frase por qué le sirve para su objetivo, con un dato duro que lo muestre (por ejemplo "para bajar el estrés es el más silencioso de los tres: 57 dB"). No inventes beneficios de salud ni de rendimiento que los datos no muestran.
-Respondé SOLO con un objeto JSON: {"recomendado": número del recorrido que más se ajusta a las preferencias, "recorridos": [{"numero": 1, "titulo": "2 a 4 palabras que lo distingan de los otros (por ejemplo 'Más verde', 'Más tranquilo', 'Más directo')", "explicacion": "una o dos frases, 35 palabras como máximo"}]} con un elemento por cada recorrido del contexto.
-Reglas: español rioplatense, tuteando, frases simples, sin tecnicismos. Usá solo los números del contexto y no inventes otros; si citás uno, decí de dónde sale (por ejemplo "según el Mapa de Ruido 2018"). Compará los recorridos entre sí. No des consejos médicos ni digas que algo causa un efecto en la salud. Los títulos tienen que ser distintos entre sí.`;
+Si el CONTEXTO trae "regla_de_nivel", la app ya filtró el terreno según el nivel del runner ("regla" dice cómo): los tramos con puntaje de terreno por debajo de "terreno_minimo" casi no se usan, y si el nivel es principiante el recomendado es el de terreno más parejo. En la explicación del recomendado decí en una frase cómo cumple esa regla, comparando "terreno_parejo" con los otros recorridos (sale de la superficie de las calles en OpenStreetMap: asfalto parejo, adoquín, tierra). "cerca_de_circuitos_runner" sale de una lista de circuitos conocidos que armó el equipo, no de una medición: si lo mencionás, decí "cerca de circuitos donde suelen correr runners". "metros_de_subida" son los metros del recorrido con pendiente de 4 % o más según las curvas de nivel de la Ciudad (por ejemplo, las barrancas de Belgrano o Lezama), más las rampas, pasarelas y puentes que marca OpenStreetMap; para un principiante la app los evita. Si lo mencionás, compará entre recorridos ("el único sin subidas", "el de menos subida"). Las pendientes menores a 4 % no se cuentan: no digas que un recorrido es totalmente plano. No digas que un recorrido es seguro ni que evita lesiones.
+Respondé SOLO con un objeto JSON: {"recomendado": número del recorrido que más se ajusta a las preferencias, "recorridos": [{"numero": 1, "explicacion": "una o dos frases, 35 palabras como máximo"}]} con un elemento por cada recorrido del contexto.
+Reglas: español rioplatense, tuteando, frases simples, sin tecnicismos. Usá solo los números del contexto y no inventes otros; si citás uno, decí de dónde sale (por ejemplo "según el Mapa de Ruido 2018"). Compará los recorridos entre sí. No des consejos médicos ni digas que algo causa un efecto en la salud. No le pongas nombre a ningún recorrido ("el más verde", "el tranquilo"): la app los muestra solo con su número. Si uno se diferencia de los otros, decilo con el dato y la diferencia ("12 puntos más de verde que el 2"); si la diferencia es chica, decí que son parecidos en eso.`;
 
 async function recorridos(res, { contexto }) {
   if (!contexto || !Array.isArray(contexto.recorridos) || !contexto.recorridos.length) return responder(res, 400, { error: 'Faltan los recorridos' });
@@ -127,6 +131,41 @@ async function recorridos(res, { contexto }) {
     })
   };
   return responder(res, 200, { datos });
+}
+
+const REGLAS_NIVEL = `Sos el asistente de RESPIRA, una app para runners de la Ciudad de Buenos Aires. Con las respuestas de un runner sobre cómo se mueve hoy, estimá su nivel como corredor en una escala de 1 a 10.
+De 1 a 3 es principiante, de 4 a 7 es intermedio y de 8 a 10 es avanzado. La app usa el nivel para elegir el terreno del recorrido: a un principiante no le propone tierra, pasto ni adoquines. Por eso, ante la duda, quedate con el valor más prudente.
+Leé cada respuesta como una señal, en este orden:
+1. Cuánto aguanta sin parar marca la base: menos de 15 minutos → 1 a 3; de 15 a 30 → 3 a 5; de 30 a 60 → 5 a 7; más de 1 hora → 7 a 10.
+2. Cuántas veces corre por semana mueve la base: si todavía no corre, el nivel es 3 como máximo; 1 vez resta 1; 2 o 3 veces la deja igual; 4 o más suma 1.
+3. Hace cuánto corre: si recién empieza, resta 1; más de 3 años suma 1.
+4. Otra actividad física regular suma hasta 1 (da una base física), pero no alcanza para pasar a avanzado.
+5. Si corre por tierra, pasto o con subidas, suma hasta 1 (ya conoce el terreno irregular); correr por la vereda no resta.
+Avanzado (8 a 10) solo si corre 2 o más veces por semana, aguanta más de 30 minutos y corre hace al menos 1 año. Si las respuestas se contradicen, elegí el número más bajo de los posibles.
+Una respuesta "No sé / prefiero no responder" no es una señal: no suma ni resta, y el nivel se estima con las demás. Si no sabe cuántas veces corre ni cuánto aguanta, el nivel es 3 como máximo; si no sabe una de esas dos, 7 como máximo. En la explicación, si hubo alguna, decí con qué respuestas lo estimaste.
+Respondé SOLO con un objeto JSON: {"puntaje": número entero de 1 a 10, "explicacion": "una frase de 15 palabras como máximo, dirigida al runner, que diga en qué respuestas te basaste"}.
+Reglas: español rioplatense, tuteando, sin tecnicismos. No escribas el número ni la categoría en la explicación: la app ya los muestra. Es una estimación para sugerir distancias, ritmo y terreno, no una evaluación médica ni física: no des consejos de salud.`;
+
+async function nivel(res, { respuestas }) {
+  if (!respuestas || typeof respuestas !== 'object') return responder(res, 400, { error: 'Faltan las respuestas' });
+  // Solo pares pregunta → respuesta cortos: lo que manda la página tampoco se usa sin revisar.
+  const pares = Object.entries(respuestas).slice(0, 8)
+    .filter(([p, r]) => typeof r === 'string' && r.trim())
+    .map(([p, r]) => [String(p).slice(0, 120), r.trim().slice(0, 80)]);
+  if (!pares.length) return responder(res, 400, { error: 'Faltan las respuestas' });
+  const crudo = await groq({
+    model: MODELO_RAPIDO,
+    messages: [{ role: 'system', content: REGLAS_NIVEL }, { role: 'user', content: 'RESPUESTAS: ' + JSON.stringify(Object.fromEntries(pares)) }],
+    temperature: 0,
+    max_tokens: 700,
+    response_format: { type: 'json_object' }
+  });
+  let j;
+  try { j = JSON.parse(crudo); } catch { return responder(res, 502, { error: 'La IA no devolvió JSON válido' }); }
+  const puntaje = Math.round(Number(j.puntaje));
+  if (!Number.isFinite(puntaje) || puntaje < 1 || puntaje > 10) return responder(res, 502, { error: 'La IA no devolvió un nivel válido' });
+  const explicacion = typeof j.explicacion === 'string' ? j.explicacion.trim().slice(0, 220) : '';
+  return responder(res, 200, { datos: { puntaje, explicacion: explicacion || null } });
 }
 
 async function busqueda(res, { texto }) {

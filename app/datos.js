@@ -74,12 +74,56 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 // Ritmo estimado según el nivel del perfil (minutos por km).
 const RITMO = { principiante: 7, intermedio: 6, avanzado: 5 };
 
+/* ---------- v16 · TU NIVEL: preguntas en lugar de elegir "principiante / intermedio / avanzado" ----------
+   El runner cuenta cómo se mueve hoy; la IA lo interpreta y le asigna un nivel de 1 a 10 (tarea "nivel").
+   La app traduce ese número a la categoría que usan los km sugeridos y el ritmo: 1–3 principiante,
+   4–7 intermedio, 8–10 avanzado. Si la IA no responde, el nivel sale de la suma fija de puntos (nivelLocal).
+   Cada opción: [valor guardado, texto corto del botón, puntos para nivelLocal, texto completo (IA y lector de pantalla)]. */
+const PREGUNTAS_NIVEL = [
+  { id: 'frecuencia', pregunta: '¿Cuántas veces corrés por semana?',
+    opciones: [['0', 'Nunca', 0, 'Todavía no corro'], ['1', '1', 1, '1 vez por semana'], ['2-3', '2 o 3', 2, '2 o 3 veces por semana'], ['4+', '4 o más', 3, '4 o más veces por semana']] },
+  { id: 'continuo', pregunta: '¿Cuánto podés correr sin parar?',
+    opciones: [['<15', '–15 min', 0, 'Menos de 15 minutos'], ['15-30', '15–30', 1, 'De 15 a 30 minutos'], ['30-60', '30–60', 2, 'De 30 a 60 minutos'], ['60+', '+1 h', 3, 'Más de 1 hora']] },
+  { id: 'antiguedad', pregunta: '¿Hace cuánto que corrés?',
+    opciones: [['empiezo', 'Recién', 0, 'Recién empiezo'], ['<1', '–1 año', 1, 'Menos de 1 año'], ['1-3', '1–3 años', 2, 'De 1 a 3 años'], ['3+', '+3 años', 3, 'Más de 3 años']] },
+  { id: 'actividad', pregunta: '¿Hacés otra actividad física?',
+    opciones: [['no', 'No', 0, 'No hago otra actividad física'], ['a-veces', 'A veces', 0.5, 'A veces'], ['si', '2+ por semana', 1, 'Sí, 2 o más veces por semana']] },
+  // La única pregunta sobre terreno: si ya corre por tierra o con subidas, tolera mejor un recorrido irregular
+  { id: 'superficie', pregunta: '¿Por dónde corrés normalmente?',
+    opciones: [['ninguna', 'Todavía no', 0, 'Todavía no corro'], ['vereda', 'Vereda', 0, 'Por la calle o la vereda'], ['parque', 'Parques', 0.5, 'En parques y plazas'], ['tierra', 'Tierra', 1, 'Por tierra, pasto o con subidas']] }
+];
+const categoriaNivel = n => (n <= 3 ? 'principiante' : n <= 7 ? 'intermedio' : 'avanzado');
+/* Cada pregunta se puede contestar "No sé" (valor 'nose'): no suma ni resta, y el nivel se estima con las demás.
+   Como el nivel decide el terreno, ante la falta de datos se elige lo más prudente (igual que en la rúbrica de la IA):
+   - si no sabe ni cuántas veces corre ni cuánto aguanta (las dos que más pesan) → 3 como máximo (principiante);
+   - si no sabe una de esas dos → 7 como máximo (nunca avanzado sin ese dato);
+   - si todavía no corre → 3 como máximo. */
+const NO_SE = ['nose', 'No sé', null, 'No sé / prefiero no responder'];
+const respuestaNivel = (q, valor) => valor === 'nose' ? NO_SE : q.opciones.find(o => o[0] === valor);
+const PREGUNTAS_CLAVE = ['frecuencia', 'continuo'];
+// Sin IA: hasta 3 puntos por frecuencia, aguante y antigüedad, y 1 por otra actividad y por superficie, sobre el
+// máximo de las preguntas que SÍ respondió → nivel de 1 a 10, con los topes de arriba.
+function nivelLocal(respuestas) {
+  let suma = 0, maximo = 0;
+  for (const q of PREGUNTAS_NIVEL) {
+    const o = respuestaNivel(q, respuestas[q.id]);
+    if (!o) return null;
+    if (o === NO_SE) continue;
+    suma += o[2]; maximo += Math.max(...q.opciones.map(x => x[2]));
+  }
+  let n = maximo ? 1 + Math.round(suma * 9 / maximo) : 3;
+  const sinClave = PREGUNTAS_CLAVE.filter(id => respuestas[id] === 'nose').length;
+  if (respuestas.frecuencia === '0' || sinClave === 2) n = Math.min(3, n);
+  else if (sinClave === 1) n = Math.min(7, n);
+  return n;
+}
+
 /* ---------- v11 · DEL PERFIL A LOS FILTROS DEL RECORRIDO ----------
    El perfil decide los valores de partida; el runner decide el resto (puede desmarcar todo).
    Prioridad: lo que dice en "Contanos" o marca a mano > el perfil > lo que viene por defecto.
    Lo aprendido de corridas anteriores (respira-aprendizaje) se multiplica con estos pesos.
-   Edad, altura y peso se registran pero NO cambian el recorrido (decisión del equipo, 16/11/2026):
-   con los datasets que tenemos no hay una regla defendible que los traduzca en calles. */
+   Edad, altura y peso no cambiaban el recorrido (decisión del equipo, 16/11/2026): con los datasets
+   que tenemos no hay una regla defendible que los traduzca en calles. Desde v16 ya no se piden. */
 const KM_POR_NIVEL = { principiante: [3, 5], intermedio: [5, 8], avanzado: [8, 12] };
 const PERFIL_A_FILTROS = {
   // condiciones: se marcan solas · pesos: ×1,5 a esa condición · km: multiplica la sugerencia de km
@@ -93,6 +137,36 @@ const PERFIL_A_FILTROS = {
   estres:      { condiciones: ['ruido', 'vegetacion'],  pesos: { ruido: 1.5 },   km: 1, recomendar: 'tranquilo',
                  porque: 'priorizamos menos ruido y más vegetación, y la opción más tranquila' }
 };
+/* ---------- v16 · DEL NIVEL AL RECORRIDO: el patrón ----------
+   El nivel (principiante / intermedio / avanzado, derivado del número de 1 a 10) filtra sobre todo el TERRENO.
+   Todo esto lo calcula la app; la IA solo lo explica (recibe "porque" como regla_de_nivel).
+   - terrenoMinimo: un tramo con puntaje de terreno por debajo cuesta ×3 (casi nunca se elige). El puntaje sale de
+     la superficie y el estado de OpenStreetMap: asfalto 100, adoquín 50, tierra 40, pasto 35 (construir_red_respirabilidad.py).
+   - pesoTerreno: multiplica el peso de "Terreno regular" (y para el principiante esa condición se marca sola).
+   - pesoCircuito: peso de la cercanía a CIRCUITOS_RUNNER (0 = no cuenta).
+   - subida: cuánto más cuesta un tramo marcado como subida (datos/subidas.js): pendiente de 4 % o más según las curvas
+     de nivel de la Ciudad (barrancas) o rampa, pasarela o puente en OSM. 1 = nada. Las escaleras no están en la red.
+   - recomendar: 'parejo' = el recomendado es el de terreno más parejo, sin subidas y cerca de los circuitos; null = decide el objetivo.
+   */
+const NIVEL_A_RECORRIDO = {
+  principiante: { terrenoMinimo: 60, pesoTerreno: 2,   pesoCircuito: 1.5, subida: 3,   marcar: ['terreno'], recomendar: 'parejo',
+                  porque: 'evitamos tierra, pasto, adoquines y subidas, y buscamos calles parejas cerca de los circuitos donde suelen correr otros runners' },
+  intermedio:   { terrenoMinimo: 40, pesoTerreno: 1.3, pesoCircuito: 1,   subida: 1.5, marcar: [],          recomendar: null,
+                  porque: 'evitamos los tramos más rotos, pasamos menos por subidas, y sumamos un poco los circuitos conocidos por runners' },
+  avanzado:     { terrenoMinimo: 0,  pesoTerreno: 1,   pesoCircuito: 0,   subida: 1,   marcar: [],          recomendar: null,
+                  porque: 'no limitamos el terreno, así que el recorrido puede pasar por tierra o adoquines si cumple mejor lo que elegiste' }
+};
+/* Circuitos donde suelen correr los runners en CABA. Lista curada por el equipo (criterio, no dato duro): no hay un
+   dataset abierto de dónde corre la gente. Cada tramo a menos de 500 m de un circuito suma 100 y baja hasta 0 a 1,5 km. */
+const CIRCUITOS_RUNNER = [
+  { nombre: 'Lagos de Palermo', lat: -34.5718, lon: -58.4195 }, { nombre: 'El Rosedal', lat: -34.5717, lon: -58.4170 },
+  { nombre: 'Lago de Regatas', lat: -34.5675, lon: -58.4125 }, { nombre: 'Costanera Norte', lat: -34.5585, lon: -58.4005 },
+  { nombre: 'Barrancas de Belgrano', lat: -34.5612, lon: -58.4518 }, { nombre: 'Plaza San Martín', lat: -34.5953, lon: -58.3752 },
+  { nombre: 'Puerto Madero', lat: -34.6095, lon: -58.3638 }, { nombre: 'Reserva Ecológica', lat: -34.6150, lon: -58.3548 },
+  { nombre: 'Parque Lezama', lat: -34.6283, lon: -58.3693 }, { nombre: 'Parque Centenario', lat: -34.6066, lon: -58.4357 },
+  { nombre: 'Parque Avellaneda', lat: -34.6455, lon: -58.4775 }, { nombre: 'Planetario', lat: -34.5697, lon: -58.4116 }
+];
+
 const NOMBRE_OBJETIVO = { resistencia: 'mejorar tu resistencia', velocidad: 'correr más rápido', salud: 'cuidar tu salud', estres: 'bajar el estrés' };
 
 // Caja que encierra la Ciudad (para orientar al geocodificador y descartar rápido lo que queda lejos).

@@ -7,6 +7,8 @@
  *   const filtros = await RespiraIA.interpretarBusqueda('8 km desde Plaza Italia mañana a las 7, con poco ruido');
  *   const lectura = await RespiraIA.interpretarRecorridos({ preferencias, horario, clima, recorridos });
  *   // → { recomendado: 2, recorridos: [{ numero, titulo, explicacion }, …] }
+ *   const nivel = await RespiraIA.inferirNivel({ '¿Cuántas veces corrés por semana?': '2 o 3 veces', … });
+ *   // → { puntaje: 6, explicacion: '…' }
  *   const chat = RespiraIA.nuevoChat();
  *   const respuesta = await chat.preguntar('¿Por qué esta ruta es mejor?', { ruta: ..., clima: ... });
  */
@@ -47,6 +49,11 @@
     return (await llamar({ tarea: 'recorridos', contexto }, 15000)).datos;
   }
 
+  /** Lee las respuestas del perfil (pregunta → respuesta) y estima el nivel del runner de 1 a 10. */
+  async function inferirNivel(respuestas) {
+    return (await llamar({ tarea: 'nivel', respuestas }, 12000)).datos;
+  }
+
   /** Una pregunta suelta, sin historial. `contexto` son los datos que muestra la página (dato duro). */
   async function preguntar(pregunta, contexto) {
     return (await llamar({ tarea: 'chat', mensajes: [{ role: 'user', content: pregunta }], contexto })).texto;
@@ -67,5 +74,5 @@
     };
   }
 
-  globalThis.RespiraIA = { interpretarBusqueda, interpretarRecorridos, preguntar, nuevoChat };
+  globalThis.RespiraIA = { interpretarBusqueda, interpretarRecorridos, inferirNivel, preguntar, nuevoChat };
 })();
