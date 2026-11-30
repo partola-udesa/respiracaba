@@ -21,6 +21,11 @@ Copia fija de la app a partir de v17 (sin `codigo/` ni `datasets/`: el script de
 - El challenge tiene un ícono nuevo: un corredor hecho con dos ondas (brazos y piernas) y un punto (la cabeza), en línea como los demás íconos. Reemplaza a la "A+" en el inicio y en el menú.
 - En el inicio, "Armá tu recorrido" sigue horizontal y a todo el ancho; debajo, "Tus recorridas" y "Respira challenge" quedan con el mismo peso, verticales y una al lado de la otra. Cada una lleva una imagen al pie de la misma altura: el abanico de fotos (5, antes 9) y el corredor grande en lima sobre verde oscuro. Textos más cortos: "Mirá tus salidas y repetí la que quieras." y "Escribí una palabra o dibujá una figura corriendo.".
 
+**"¡Terminaste el challenge!"** (`index.html` → `#challenge-completo`; `app.js` → sección 16a)
+- Al guardar la corrida de la última letra de la palabra, en lugar de "Recorrido guardado" aparece una pantalla propia: el corredor del challenge (entra corriendo), "¡Terminaste el challenge, [nombre]!", "Escribiste LUZ corriendo por la Ciudad.", las letras, un mapa de la Ciudad con cada letra donde se corrió y los datos (km en total, letras y días desde la primera letra). Botones: "Escribir otra palabra" (lleva al challenge con el campo de la palabra listo para escribir) y "Volver al inicio".
+- Con un dibujo: "¡Dibujaste tu figura corriendo!", el mapa con el recorrido y km, parecido y respirabilidad; el botón es "Dibujar otra figura".
+- Prueba: palabra LUZ con dos letras hechas; al guardar la tercera, "¡Terminaste el challenge, Paula!" con 7,2 km, 3 letras y 3 días. Un rayo dibujado: 4,0 km, 91 % de parecido, 61 % respirable.
+
 ## Pendiente
 - Probar el dictado en el celular, con la dirección de prueba de Vercel de la rama `whisper`: iPhone con Safari y con Chrome, y Android con Chrome.
 - Renovar la clave de `app/.env.local` para poder probar la IA con `vercel dev`.

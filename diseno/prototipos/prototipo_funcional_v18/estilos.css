@@ -809,7 +809,7 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .menu.abierto .menu__nivel .regla-nivel__linea { stroke-dasharray: 1; animation: trazar-regla 1s .15s var(--curva) both; }
 .menu.abierto .menu__nivel .regla-nivel__punto { animation: aparecer .4s .8s var(--curva) both; }
 
-/* v17 · rama challenge-dibujo: dibujá una figura con el dedo y la app la arma con calles reales */
+/* v17 · Challenge: dibujá una figura con el dedo y la app la arma con calles reales */
 #challenge:not(.modo-dibujo) .solo-dibujo, #challenge.modo-dibujo .solo-palabra { display: none !important; }
 #challenge-modos { align-self: flex-start; }
 .dibujo { display: flex; flex-direction: column; gap: var(--e12); }
@@ -833,6 +833,21 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 #dibujo-tuyo polyline { fill: none; stroke: var(--acento-tinta); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .dibujo-resultado__caja figcaption { font-size: 12px; font-weight: 600; color: var(--texto-2); text-align: center; }
 .dibujo-resultado__datos { margin: 0; font-size: 14px; color: var(--texto-1); text-align: center; font-variant-numeric: tabular-nums; }
+
+/* v18 · ¡Terminaste el challenge! */
+.contenido--completo { align-items: center; text-align: center; gap: var(--e12); }
+.logro-corredor { width: 96px; height: 96px; border-radius: 28px; display: grid; place-items: center; background: var(--oscuro); color: var(--acento);
+  box-shadow: 0 14px 34px rgba(16,32,15,.28); animation: correr-logro 1.1s var(--curva) both; }
+.logro-corredor svg { width: 64px; height: 64px; }
+@keyframes correr-logro { 0% { transform: translateX(-40px) scale(.6); opacity: 0; } 60% { transform: translateX(6px) scale(1.05); opacity: 1; } 100% { transform: none; } }
+.contenido--completo .saludo { margin: var(--e8) 0 0; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
+.contenido--completo .cuerpo b { color: var(--texto-1); }
+.completo-palabra { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.completo-palabra span { width: 38px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--acento); color: var(--acento-texto);
+  font-size: 22px; font-weight: 800; animation: aparecer-letra .5s calc(.5s + var(--i) * 90ms) var(--curva) both; }
+@keyframes aparecer-letra { from { transform: translateY(12px) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.completo-mapa { align-self: stretch; height: 220px; flex: none; border-radius: var(--radio-tarjeta); border: 1px solid var(--vidrio-borde); }
+#completo-datos { align-self: stretch; }
 
 /* ---------- 26. v13 · PANTALLAS DE "RESPIRA FINAL?" AL DETALLE ----------
    Valores tomados de los frames 03, 05c, 06, 08, 09a/b, 11, 12, 13 y 14 (Figma `respiracaba`). */

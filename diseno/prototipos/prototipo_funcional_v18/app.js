@@ -770,7 +770,7 @@ async function climaDeLaSalida() {
 
 async function calcularRecorridos() {
   const yo = ++calculo;
-  estado.challengeLetra = null;
+  estado.challengeLetra = null; estado.challengeDibujo = false;
   const b = estado.busqueda, factores = factoresElegidos();
   if (!mapaRecorridos) mapaRecorridos = RespiraMapa.crear($('#mapa-recorridos'), { margenAbajo: altoHojaLista(), margenArriba: 150 });
   const aviso = $('#mapa-estado');
@@ -854,7 +854,7 @@ function guardarRutaEjemplo(clave, dato) {
 }
 async function repetirDirecto({ corrida, lugar, alEmpezar = () => {}, alFallar = () => {} }) {
   const yo = ++calculo;
-  estado.challengeLetra = null;
+  estado.challengeLetra = null; estado.challengeDibujo = false;
   if (corrida) {
     Object.assign(estado.busqueda, corrida.busqueda, { programar: false });
     estado.condiciones = new Set(corrida.condiciones || []); estado.origen = corrida.origen || {}; estado.condicionesTocadas = true;
@@ -1536,12 +1536,12 @@ async function correrLetra(i) {
   estado.challengeLetra = i;
 }
 // Una figura del challenge (letra o dibujo) se abre como un recorrido más: mapa, detalle, correr, experiencia.
-function abrirFigura(r, { titulo, nombre, explicacion }) {
+function abrirFigura(r, { titulo, nombre, explicacion, dibujo = false }) {
   calculo++;   // cancela un cálculo de recorridos que haya quedado en curso
   Object.assign(r, { numero: 1, titulo, minutos: minutos(r), explicacion, fuenteTexto: 'Calculado por la app con los datasets (no es una interpretación de la IA)' });
   const [ini, fin] = [r.coords[0], r.coords[r.coords.length - 1]];
   Object.assign(estado.busqueda, { partida: { nombre: `Inicio de ${nombre}`, lat: ini[0], lon: ini[1] }, llegada: { nombre: `Fin de ${nombre}`, lat: fin[0], lon: fin[1] }, circular: false, km: r.km, programar: false });
-  estado.challengeLetra = null; estado.clima = undefined;   // undefined = no se pidió pronóstico (null = se pidió y no vino)
+  estado.challengeLetra = null; estado.challengeDibujo = dibujo; estado.clima = undefined;   // undefined = no se pidió pronóstico (null = se pidió y no vino)
   estado.recorridos = [r]; estado.elegido = 0;
   irA('recorridos');
   if (!mapaRecorridos) mapaRecorridos = RespiraMapa.crear($('#mapa-recorridos'), { margenAbajo: altoHojaLista(), margenArriba: 150 });
@@ -1691,19 +1691,24 @@ function mostrarResultadoDibujo(r, forma) {
 }
 $('#armar-dibujo').addEventListener('click', () => {
   if (!rutaDibujo) return armarDibujo();
-  abrirFigura(rutaDibujo, { titulo: 'Tu dibujo · Respira challenge', nombre: 'tu dibujo',
+  abrirFigura(rutaDibujo, { titulo: 'Tu dibujo · Respira challenge', nombre: 'tu dibujo', dibujo: true,
     explicacion: `Tu dibujo con ${conComa(rutaDibujo.km)} km de calles reales. La app probó cientos de lugares y giros y eligió este porque se parece un ${rutaDibujo.parecido} % a lo que dibujaste y tiene buena respirabilidad: en promedio ${conComa(rutaDibujo.datos.arboles_100m, 0)} árboles cada 100 m y unos ${rutaDibujo.datos.db} dB de ruido de día.` });
 });
 
+// Devuelve true si con esta letra se completó la palabra (v18: para mostrar "¡Terminaste el challenge!")
 function marcarLetraHecha() {
-  if (estado.challengeLetra == null) return;
+  if (estado.challengeLetra == null) return false;
   if (!challenge.hechas.includes(estado.challengeLetra)) challenge.hechas.push(estado.challengeLetra);
   challenge.inicio ??= new Date().toISOString();
   guardarChallenge(); estado.challengeLetra = null;
+  if (challenge.hechas.length < challenge.palabra.length) return false;
+  challenge.terminada = new Date().toISOString(); guardarChallenge();
+  return true;
 }
 
 $('#guardar-corrida').addEventListener('click', async e => {
-  marcarLetraHecha();
+  const palabraCompleta = marcarLetraHecha(), fueDibujo = estado.challengeDibujo;
+  estado.challengeDibujo = false;
   estado.corrida.comentario = $('#texto-comentario').value.trim();
   const r = estado.recorridos[estado.elegido], b = estado.busqueda;
   const registro = { fecha: new Date().toISOString(), busqueda: { partida: b.partida, llegada: b.circular ? null : b.llegada, circular: b.circular, km: b.km },
@@ -1728,7 +1733,11 @@ $('#guardar-corrida').addEventListener('click', async e => {
   await RespiraCelebracion.guardado(e.currentTarget);   // satisfacción instantánea (celebracion.js)
   // [API IA] FUERA DE ALCANCE (decisiones.md, 3/11/2026) — Leer el comentario con una tarea "experiencia" que detecte
   // quejas que no son de las preferencias elegidas (por ejemplo "había mucha gente"). El aprendizaje usa las respuestas de arriba.
-  irA('guardado');
+  // v18: si con esta corrida se terminó la palabra del challenge (o era un dibujo), se festeja en su propia pantalla
+  if (palabraCompleta || fueDibujo) {
+    irA('challenge-completo', { reemplazar: true });
+    mostrarChallengeCompleto(palabraCompleta ? 'palabra' : 'dibujo', r);
+  } else irA('guardado');
 });
 $('#volver-inicio').addEventListener('click', irAlInicio);
 $('#ver-archivo').addEventListener('click', () => { irAlInicio(); irA('archivo'); });
@@ -1773,6 +1782,64 @@ alMostrar.guardado = (anterior => () => {
 })(alMostrar.guardado);
 // v18: 5 fotos (antes 9), porque la tarjeta ocupa media columna
 alMostrar.inicio = (anterior => () => { if (anterior) anterior(); $('#abanico-inicio').innerHTML = RespiraArchivo.abanico(5); })(alMostrar.inicio);
+
+/* ---------- 16a. v18 · ¡TERMINASTE EL CHALLENGE! ----------
+   Aparece al guardar la corrida de la última letra de la palabra (en lugar de "Recorrido guardado") o la de un dibujo.
+   Muestra la palabra, el mapa de la Ciudad con cada letra donde se corrió, los km, las letras y los días. */
+let mapaCompleto = null;
+async function mostrarChallengeCompleto(tipo, rutaDibujoCorrida = null) {
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const nombre = (estado.perfil.nombre || '').trim();
+  let rutas = [], datos = [];
+  if (tipo === 'palabra') {
+    const palabra = challenge.palabra;
+    $('#completo-titulo').textContent = nombre ? `¡Terminaste el challenge, ${nombre}!` : '¡Terminaste el challenge!';
+    $('#completo-texto').innerHTML = `Escribiste <b>${escapar(palabra)}</b> corriendo por la Ciudad.`;
+    $('#completo-palabra').innerHTML = [...palabra].map((L, i) => `<span style="--i:${i}">${escapar(L)}</span>`).join('');
+    $('#completo-palabra').hidden = false;
+    $('#completo-otra').innerHTML = `Escribir otra palabra ${icono('derecha')}`;
+    for (let i = 0; i < palabra.length; i++) { try { rutas[i] = await letraCalculada(i); } catch (e) { rutas[i] = null; } }
+    const km = rutas.reduce((s, r) => s + (r ? r.km : 0), 0);
+    const dias = challenge.inicio ? Math.max(1, Math.round((new Date(challenge.terminada || Date.now()) - new Date(challenge.inicio)) / 864e5) + 1) : 1;
+    datos = [[conComa(km), 'km en total'], [palabra.length, palabra.length === 1 ? 'letra' : 'letras'], [dias, dias === 1 ? 'día' : 'días']];
+  } else {
+    const r = rutaDibujoCorrida;
+    $('#completo-titulo').textContent = nombre ? `¡Dibujaste tu figura, ${nombre}!` : '¡Dibujaste tu figura corriendo!';
+    $('#completo-texto').textContent = 'Tu dibujo ya está hecho con calles reales de la Ciudad.';
+    $('#completo-palabra').hidden = true;
+    $('#completo-otra').innerHTML = `Dibujar otra figura ${icono('derecha')}`;
+    rutas = r ? [r] : [];
+    datos = r ? [[conComa(r.km), 'km'], [`${r.parecido} %`, 'de parecido'], [`${r.indice} %`, 'respirable']] : [];
+  }
+  $('#completo-datos').innerHTML = datos.map(([v, t]) => `<div class="dato"><b>${v}</b><span>${t}</span></div>`).join('');
+  $('#completo-otra').dataset.modo = tipo;
+  // El mapa: cada letra (o el dibujo) en su lugar de la Ciudad
+  if (!mapaCompleto) {
+    // nace con una vista de la Ciudad (como RespiraMapa.crear): sin vista, la capa de calles no carga
+    mapaCompleto = L.map($('#mapa-completo'), { zoomControl: false, attributionControl: true, dragging: true, scrollWheelZoom: false, zoomSnap: 0.25 }).setView([-34.61, -58.44], 12);
+    RespiraMapa.capaBase(mapaCompleto); mapaCompleto.attributionControl.setPrefix(false);
+    mapaCompleto.capas = L.layerGroup().addTo(mapaCompleto);
+  }
+  mapaCompleto.capas.clearLayers();
+  const hay = rutas.filter(Boolean);
+  rutas.forEach((r, i) => {
+    if (!r) return;
+    L.polyline(r.coords, { color: css('--acento'), weight: 8, opacity: 0.9, interactive: false }).addTo(mapaCompleto.capas);
+    L.polyline(r.coords, { color: css('--acento-tinta'), weight: 3, interactive: false }).addTo(mapaCompleto.capas);
+    if (tipo === 'palabra') L.marker([r.lugar.lat, r.lugar.lon], { keyboard: false, interactive: false,
+      icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="letra-pin letra-pin--hecha">${escapar(challenge.palabra[i])}</div>` }) }).addTo(mapaCompleto.capas);
+  });
+  mapaCompleto.invalidateSize();
+  if (hay.length) mapaCompleto.fitBounds(L.latLngBounds(hay.flatMap(r => r.coords)), { padding: [24, 24], animate: false });
+}
+$('#completo-inicio').addEventListener('click', irAlInicio);
+$('#completo-otra').addEventListener('click', e => {
+  const modo = e.currentTarget.dataset.modo;
+  irAlInicio(); irA('challenge');
+  if (modo === 'dibujo') { mostrarModo('dibujo'); return; }
+  mostrarModo('palabra');
+  requestAnimationFrame(() => { const p = $('#palabra'); p.focus(); p.select(); });
+});
 
 /* ---------- 16b. MENÚ (v15) ----------
    Se abre desde el botón ☰ del encabezado. Punto medio entre una lista simple y la rueda de la referencia:

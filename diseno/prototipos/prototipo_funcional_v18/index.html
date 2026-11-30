@@ -594,6 +594,24 @@
   <div class="pie pie--claro"><button class="boton" id="volver-inicio" data-enter>Volver al inicio <svg class="icono"><use href="#i-derecha"/></svg></button></div>
 </section>
 
+<!-- v18 · Terminaste el challenge: al guardar la última letra de la palabra (o un dibujo) -->
+<section class="pantalla pantalla--marca" id="challenge-completo" hidden>
+  <div class="aurora"></div>
+  <div class="contenido contenido--completo">
+    <span class="logro-corredor" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 8.6c1.7-1.6 3.4-2.1 5.1-1.4 2.1.9 3.7 3.4 5.5 4.5 1 .6 2.1.6 2.9-.1"/><path d="M3 15.3c.8.9 2 1.7 3.8 1.7 2.4 0 3.6-1.6 4.9-3.7l.7-1 5.3 5.6c.3.3.8.3 1.1 0l.9-.8"/><circle cx="16.9" cy="5.9" r="1.25" fill="currentColor" stroke="none"/></g></svg></span>
+    <p class="saludo">Respira challenge</p>
+    <h1 class="titulo-display" id="completo-titulo">¡Terminaste el challenge!</h1>
+    <p class="cuerpo cuerpo--oscuro" id="completo-texto"></p>
+    <div class="completo-palabra" id="completo-palabra" aria-hidden="true"></div>
+    <div class="mapa completo-mapa" id="mapa-completo"></div>
+    <div class="datos-fila datos-fila--tarjeta" id="completo-datos"></div>
+  </div>
+  <div class="pie pie--claro">
+    <button class="boton" id="completo-otra" type="button">Escribir otra palabra <svg class="icono"><use href="#i-derecha"/></svg></button>
+    <button class="boton boton--enlace" id="completo-inicio" type="button">Volver al inicio</button>
+  </div>
+</section>
+
 <!-- v15 · Menú: se abre desde el botón ☰ del encabezado. La app queda desenfocada detrás y las opciones
      se acomodan sobre una curva, como una pista; la píldora oscura marca dónde estás. -->
 <div class="menu" id="menu" hidden>
