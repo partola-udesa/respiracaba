@@ -54,6 +54,17 @@
     return (await llamar({ tarea: 'nivel', respuestas }, 12000)).datos;
   }
 
+  /** v18 · Pasa a texto un audio grabado en la página (Whisper en Groq). `audio` es un Blob; devuelve el texto. */
+  async function transcribir(audio) {
+    const base64 = await new Promise((ok, mal) => {
+      const lector = new FileReader();
+      lector.onload = () => ok(String(lector.result).split(',')[1] || '');
+      lector.onerror = () => mal(new Error('No se pudo leer el audio.'));
+      lector.readAsDataURL(audio);
+    });
+    return (await llamar({ tarea: 'transcribir', audio: base64, tipo: audio.type }, 30000)).texto;
+  }
+
   /** Una pregunta suelta, sin historial. `contexto` son los datos que muestra la página (dato duro). */
   async function preguntar(pregunta, contexto) {
     return (await llamar({ tarea: 'chat', mensajes: [{ role: 'user', content: pregunta }], contexto })).texto;
@@ -74,5 +85,5 @@
     };
   }
 
-  globalThis.RespiraIA = { interpretarBusqueda, interpretarRecorridos, inferirNivel, preguntar, nuevoChat };
+  globalThis.RespiraIA = { interpretarBusqueda, interpretarRecorridos, inferirNivel, transcribir, preguntar, nuevoChat };
 })();

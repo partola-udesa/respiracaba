@@ -9,6 +9,7 @@
  *   GROQ_API_KEY        obligatoria (https://console.groq.com/keys)
  *   GROQ_MODEL          opcional, modelo para el chat (por defecto MODELO_CHAT)
  *   GROQ_MODEL_RAPIDO   opcional, modelo para interpretar la búsqueda (por defecto MODELO_RAPIDO)
+ *   GROQ_MODEL_VOZ      opcional, modelo de Whisper para el dictado (por defecto MODELO_VOZ)
  *
  * POST /api/ia  (JSON)
  *   { "tarea": "chat", "mensajes": [{ "role": "user", "content": "..." }, ...], "contexto": { ... } }
@@ -17,6 +18,8 @@
  *     → { "datos": { "partida", "llegada", "km", "horario", "prioridades" } }
  *   { "tarea": "recorridos", "contexto": { "preferencias", "horario", "clima", "aprendizaje", "recorridos": [ … ] } }
  *     → { "datos": { "recomendado": 1, "recorridos": [{ "numero", "explicacion" }]   (v16: sin título) } }
+ *   { "tarea": "transcribir", "audio": "<base64>", "tipo": "audio/webm" }   (v18: Whisper en Groq)
+ *     → { "texto": "…" }
  *   { "tarea": "nivel", "respuestas": { "¿Cuántas veces corrés por semana?": "2 o 3 veces", … } }
  *     → { "datos": { "puntaje": 6, "explicacion": "…" } }
  */
@@ -63,7 +66,8 @@ module.exports = async function handler(req, res) {
     if (cuerpo.tarea === 'busqueda') return await busqueda(res, cuerpo);
     if (cuerpo.tarea === 'recorridos') return await recorridos(res, cuerpo);
     if (cuerpo.tarea === 'nivel') return await nivel(res, cuerpo);
-    return responder(res, 400, { error: 'tarea tiene que ser "chat", "busqueda", "recorridos" o "nivel"' });
+    if (cuerpo.tarea === 'transcribir') return await transcribir(res, cuerpo);
+    return responder(res, 400, { error: 'tarea tiene que ser "chat", "busqueda", "recorridos", "nivel" o "transcribir"' });
   } catch (e) {
     return responder(res, e.estado || 502, { error: e.message || 'No se pudo obtener la respuesta' });
   }
@@ -166,6 +170,34 @@ async function nivel(res, { respuestas }) {
   if (!Number.isFinite(puntaje) || puntaje < 1 || puntaje > 10) return responder(res, 502, { error: 'La IA no devolvió un nivel válido' });
   const explicacion = typeof j.explicacion === 'string' ? j.explicacion.trim().slice(0, 220) : '';
   return responder(res, 200, { datos: { puntaje, explicacion: explicacion || null } });
+}
+
+/* v18 · Dictado con Whisper (Groq) para los celulares cuyo navegador no tiene dictado (Chrome en iPhone, navegadores
+   dentro de otras apps…). La página graba el audio (MediaRecorder) y lo manda en base64; acá se pasa a Groq y vuelve
+   el texto. El audio no se guarda. Límite: 3 MB de audio (~3 minutos), por debajo del límite de 4,5 MB de Vercel. */
+const MODELO_VOZ = process.env.GROQ_MODEL_VOZ || 'whisper-large-v3-turbo';
+const MAX_AUDIO = 3 * 1024 * 1024;
+const TIPOS_AUDIO = { 'audio/webm': 'webm', 'audio/mp4': 'mp4', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-m4a': 'm4a', 'audio/aac': 'm4a' };
+async function transcribir(res, { audio, tipo }) {
+  if (typeof audio !== 'string' || !audio) return responder(res, 400, { error: 'Falta el audio' });
+  const base = String(tipo || '').split(';')[0].trim();
+  const ext = TIPOS_AUDIO[base];
+  if (!ext) return responder(res, 400, { error: 'Formato de audio no soportado' });
+  const datos = Buffer.from(audio, 'base64');
+  if (!datos.length) return responder(res, 400, { error: 'El audio está vacío' });
+  if (datos.length > MAX_AUDIO) return responder(res, 413, { error: 'El audio es muy largo: probá con menos de 3 minutos' });
+  const form = new FormData();
+  form.append('file', new Blob([datos], { type: base }), 'dictado.' + ext);
+  form.append('model', MODELO_VOZ);
+  form.append('language', 'es');
+  form.append('response_format', 'json');
+  const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+    method: 'POST', headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: form
+  });
+  if (!r.ok) return responder(res, r.status === 429 ? 429 : 502, { error: r.status === 429 ? 'Hubo demasiadas consultas seguidas. Probá de nuevo en un rato.' : 'No se pudo pasar el audio a texto' });
+  const j = await r.json().catch(() => ({}));
+  const texto = typeof j.text === 'string' ? j.text.trim().slice(0, 2000) : '';
+  return responder(res, 200, { texto });
 }
 
 async function busqueda(res, { texto }) {

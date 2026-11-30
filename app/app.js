@@ -113,21 +113,72 @@ document.addEventListener('keydown', e => {
 
 /* ---------- 5. PIEZAS QUE SE REPITEN ---------- */
 
-// 5·0. Dictado por voz con el reconocimiento del navegador (Chrome y Safari). Se usa en "Contanos" y en el comentario.
-// [API IA] FUERA DE ALCANCE (decisiones.md, 3/11/2026) — Whisper para navegadores sin dictado.
+// 5·0. Dictado por voz. Se usa en el comentario al terminar la corrida.
+// v18: primero el reconocimiento del navegador (Chrome y Safari, en la compu y en Android). Si el navegador no lo tiene
+// (Chrome en iPhone, navegadores dentro de otras apps) o el servicio no está disponible (por ejemplo, el dictado de iOS
+// apagado), se graba el audio y se pasa a texto con Whisper en Groq ([API IA] tarea "transcribir").
 const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+const puedeGrabar = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+const MAX_GRABACION_S = 120;
 function conectarDictado(boton, texto, aviso, alTerminar) {
-  let dictado = null, dijo = false, fallo = false;
+  let dictado = null, dijo = false, fallo = false, usarWhisper = !Reconocimiento, grabacion = null;
+  const avisar = t => { aviso.hidden = !t; aviso.textContent = t || ''; };
+  const sumar = t => { if (t) texto.value = (texto.value ? texto.value.trim() + ' ' : '') + t; };
+
+  // Con Whisper: grabar, y al tocar de nuevo (o a los 2 minutos) mandar el audio a transcribir
+  async function grabar() {
+    if (!puedeGrabar()) return avisar('Tu navegador no permite dictar. Escribilo, por favor.');
+    let flujo;
+    try { flujo = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { return avisar(e.name === 'NotAllowedError' ? 'Para dictar, permití el uso del micrófono.' : 'No se pudo usar el micrófono. Probá de nuevo.'); }
+    const tipo = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined), partes = [];
+    grabacion = { rec, flujo, inicio: Date.now(), tope: setTimeout(() => terminar(), MAX_GRABACION_S * 1000) };
+    rec.ondataavailable = e => { if (e.data && e.data.size) partes.push(e.data); };
+    rec.onstop = async () => {
+      flujo.getTracks().forEach(t => t.stop());
+      boton.setAttribute('aria-pressed', 'false');
+      const audio = new Blob(partes, { type: (rec.mimeType || tipo || 'audio/webm') });
+      if (audio.size < 1000) return avisar('No escuchamos nada. Probá de nuevo.');
+      avisar('Pasando tu voz a texto…');
+      boton.disabled = true;
+      try {
+        const t = await RespiraIA.transcribir(audio);
+        sumar(t); avisar(t ? '' : 'No escuchamos nada. Probá de nuevo.');
+        if (t && alTerminar) alTerminar();
+      } catch (e) { avisar(e.message); }
+      boton.disabled = false;
+    };
+    rec.start();
+    boton.setAttribute('aria-pressed', 'true');
+    avisar('Grabando… tocá de nuevo para terminar.');
+  }
+  function terminar() {
+    if (!grabacion) return;
+    clearTimeout(grabacion.tope);
+    const { rec } = grabacion; grabacion = null;
+    if (rec.state !== 'inactive') rec.stop();
+  }
+
   boton.addEventListener('click', () => {
-    if (!Reconocimiento) { aviso.hidden = false; aviso.textContent = 'Tu navegador no permite dictar. Probá desde Chrome o Safari, o escribilo.'; return; }
+    if (grabacion) return terminar();
+    if (usarWhisper) return grabar();
     if (dictado) { dictado.stop(); return; }
     dictado = new Reconocimiento();
     dictado.lang = 'es-AR'; dictado.interimResults = false; dijo = false; fallo = false;
     const base = texto.value;
     dictado.onresult = e => { dijo = true; texto.value = (base ? base + ' ' : '') + [...e.results].map(r => r[0].transcript).join(' '); };
-    dictado.onerror = e => { fallo = true; aviso.hidden = false; aviso.textContent = e.error === 'not-allowed' ? 'Para dictar, permití el uso del micrófono.' : 'No se pudo usar el micrófono. Probá de nuevo.'; };
-    dictado.onend = () => { dictado = null; boton.setAttribute('aria-pressed', 'false'); if (!fallo) aviso.hidden = true; if (dijo && alTerminar) alTerminar(); };
-    boton.setAttribute('aria-pressed', 'true'); aviso.hidden = false; aviso.textContent = 'Te escuchamos… tocá de nuevo para terminar.';
+    dictado.onerror = e => {
+      fallo = true;
+      if (e.error === 'not-allowed') return avisar('Para dictar, permití el uso del micrófono.');
+      // El dictado del navegador no está disponible acá: de ahora en más se usa Whisper (hace falta otro toque para grabar)
+      if (['service-not-allowed', 'network', 'language-not-supported', 'audio-capture'].includes(e.error) && puedeGrabar()) {
+        usarWhisper = true; return avisar('Tocá de nuevo el micrófono para dictar.');
+      }
+      avisar('No se pudo usar el micrófono. Probá de nuevo.');
+    };
+    dictado.onend = () => { dictado = null; boton.setAttribute('aria-pressed', 'false'); if (!fallo) avisar(''); if (dijo && alTerminar) alTerminar(); };
+    boton.setAttribute('aria-pressed', 'true'); avisar('Te escuchamos… tocá de nuevo para terminar.');
     dictado.start();
   });
 }
@@ -1286,9 +1337,7 @@ $('#ambiente').addEventListener('click', e => {
 });
 
 /* ---------- 15. COMENTARIO con dictado por voz ----------
-   Usa el reconocimiento de voz del navegador (Chrome y Safari).
-   [API IA] FUERA DE ALCANCE (decisiones.md, 3/11/2026) — Dictado con Whisper para navegadores sin dictado:
-   grabar el audio (MediaRecorder) y mandarlo a una tarea "transcribir" (Groq tiene whisper-large-v3). */
+   El reconocimiento de voz del navegador y, si no está disponible, Whisper en Groq (v18, ver conectarDictado). */
 conectarDictado($('#microfono'), $('#texto-comentario'), $('#aviso-microfono'));
 
 /* ---------- 16. RESPIRA CHALLENGE (la pirueta) ----------
