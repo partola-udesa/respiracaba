@@ -897,7 +897,7 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 /* 11 · Tu recorrido completado (variante de números grandes) */
 #completado .datos-fila--tarjeta { border-color: #85A63A; background: rgba(255,255,255,.06); padding: 24px 20px; }
 #completado .datos-fila--tarjeta .dato + .dato { border-left-color: #0A0F0C; }
-#completado .datos-fila--tarjeta .dato b { font-size: 45px; font-weight: 500; line-height: 1.2; color: #4A640C; }
+#completado .datos-fila--tarjeta .dato b { font-size: clamp(30px, 9vw, 40px); font-weight: 500; line-height: 1.2; color: #4A640C; white-space: nowrap; letter-spacing: -0.02em; }   /* v16: que "4:30" entre en su casillero */
 #completado .datos-fila--tarjeta .dato span { color: #0A0F0C; }
 #completado .respirabilidad { background: rgba(200,241,105,.36); border: 1px solid #A7C85C; box-shadow: none; }
 #completado .respirabilidad .barra { background: rgba(16,79,32,.25); }

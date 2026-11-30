@@ -693,6 +693,8 @@ const factoresElegidos = () => CONDICIONES.filter(c => estado.condiciones.has(c.
 // Ritmo (min/km) según el nivel; v16: con el objetivo "correr más rápido", medio minuto menos por km
 const ritmo = () => (RITMO[estado.perfil.nivel] || 6) - (estado.perfil.objetivo === 'velocidad' ? 0.5 : 0);
 const minutos = r => Math.round(r.km * ritmo());
+// El ritmo como se lee en running: minutos y segundos por km (4,5 → "4:30")
+const ritmoTexto = () => { const s = Math.round(ritmo() * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // Clima de la hora de salida en el punto de partida (Open-Meteo, sin clave). Si no responde en 4 s, se sigue sin clima.
 async function climaDeLaSalida() {
@@ -783,6 +785,10 @@ async function calcularRecorridos() {
 /* v16 · VOLVER A HACER UN RECORRIDO (desde "Tus recorridas"): sin pasar por las tres opciones, directo al recorrido
    elegido con "Empezar a correr". Una corrida propia se rehace siguiendo su trazo; un ejemplo (sin trazo) arma la vuelta
    desde ese lugar y toma la opción 1 (la recomendada). En los dos casos, con el clima, el polen y el nivel de hoy. */
+function leerRutasEjemplo() { try { return JSON.parse(localStorage.getItem('respira-rutas-ejemplo') || '{}'); } catch (e) { return {}; } }
+function guardarRutaEjemplo(clave, dato) {
+  try { const t = leerRutasEjemplo(); t[clave] = dato; localStorage.setItem('respira-rutas-ejemplo', JSON.stringify(t)); } catch (e) { /* modo privado */ }
+}
 async function repetirDirecto({ corrida, lugar, alEmpezar = () => {}, alFallar = () => {} }) {
   const yo = ++calculo;
   estado.challengeLetra = null;
@@ -799,8 +805,14 @@ async function repetirDirecto({ corrida, lugar, alEmpezar = () => {}, alFallar =
     const viento = estado.clima && { direccion: estado.clima.wind_direction_10m, kmh: estado.clima.wind_speed_10m };
     const comunes = { factores: factoresElegidos(), pesos: pesosDelRecorrido(), nocturno: esDeNoche(), alergias: alergiasActivas(), fecha: fechaSalida(), viento };
     let r;
-    if (corrida && corrida.trazo && corrida.trazo.length > 1) r = await RespiraRed.rehacerRecorrido({ trazo: corrida.trazo, ...comunes });
-    else {
+    // v16: primero el trayecto exacto guardado; si es una corrida vieja (o de otra red de calles), se sigue el trazo
+    if (corrida && corrida.ruta) r = await RespiraRed.recorridoGuardado({ ruta: corrida.ruta, firma: corrida.red, ...comunes });
+    if (!r && corrida && corrida.trazo && corrida.trazo.length > 1) r = await RespiraRed.rehacerRecorrido({ trazo: corrida.trazo, ...comunes });
+    // Un ejemplo del archivo: la primera vez se arma la vuelta y se toma la opción 1; ese trayecto queda guardado en el
+    // teléfono ("respira-rutas-ejemplo") y las veces siguientes se repite igual.
+    const guardados = leerRutasEjemplo(), clave = !corrida && lugar ? lugar.id || lugar.nombre : null;
+    if (!r && clave && guardados[clave]) r = await RespiraRed.recorridoGuardado({ ...guardados[clave], ...comunes });
+    if (!r) {
       const n = nivelARecorrido(), b = estado.busqueda;
       const opciones = await RespiraRed.armarRecorridos({ desde: b.partida, hasta: b.llegada, circular: b.circular, km: b.km, ...comunes,
         factores: n && n.pesoCircuito ? [...comunes.factores, 'circuito'] : comunes.factores, minimoTerreno: n ? n.terrenoMinimo : 0, castigoSubida: n ? n.subida : 1 });
@@ -809,6 +821,7 @@ async function repetirDirecto({ corrida, lugar, alEmpezar = () => {}, alFallar =
       const porPerfil = recomendadoPorPerfil(opciones.map((o, i) => Object.assign(o, { numero: i + 1 })));
       r = opciones[(porPerfil || 1) - 1];
       if (!r) throw new Error('No encontramos el recorrido. Probá de nuevo.');
+      if (clave) guardarRutaEjemplo(clave, { ruta: r.ruta, firma: RespiraRed.firma });
     }
     if (yo !== calculo) return;
     const cuando = corrida ? new Date(corrida.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }).replace('.', '') : null;
@@ -1019,7 +1032,7 @@ function dibujarDetalle() {
   $('#detalle-km').innerHTML = `${conComa(r.km)}<small>km</small>`;
   // v13 (frame 09a): tres datos duros, sin lecturas
   $('#detalle-datos').innerHTML = `
-    <div class="dato"><b>${r.minutos} min</b><span>a ${ritmo()} min/km</span></div>
+    <div class="dato"><b>${r.minutos} min</b><span>a ${ritmoTexto()} min/km</span></div>
     <div class="dato"><b>${conComa(r.datos.arboles_100m, 0)}</b><span>árboles / 100 m</span></div>
     <div class="dato"><b>${r.datos.db} dB</b><span>ruido de día</span></div>`;
 
@@ -1122,7 +1135,7 @@ $('#empezar').addEventListener('click', () => empezarCorrida(estado.recorridos[e
 let mapaCorriendo = null, reloj = null;
 function empezarCorrida(r) {
   estado.corrida = { sensacion: null, cumplio: null, ambiente: [], comentario: '', inicio: Date.now(), fraccion: 0, foto: null };
-  $$('#completado [data-valor], #experiencia [data-valor]').forEach(c => c.setAttribute('aria-pressed', 'false'));
+  $$('#experiencia [data-valor]').forEach(c => c.setAttribute('aria-pressed', 'false'));
   $('#texto-comentario').value = '';
   irA('corriendo');
 }
@@ -1158,7 +1171,7 @@ $('#terminar').addEventListener('click', async e => {
   const r = estado.recorridos[estado.elegido], f = Math.max(0.05, estado.corrida.fraccion || 1);
   $('#completado-km').textContent = conComa(r.km * f);
   $('#completado-min').textContent = Math.round(r.minutos * f);
-  $('#completado-ritmo').textContent = `${ritmo()}:00`;
+  $('#completado-ritmo').textContent = ritmoTexto();
   $('#completado-indice').innerHTML = `${r.indice}<small>%</small>`;
   $('#completado-barra').style.width = '0';
   estado.corrida.km = Math.round(r.km * f * 10) / 10; estado.corrida.min = Math.round(r.minutos * f);
@@ -1491,7 +1504,9 @@ $('#guardar-corrida').addEventListener('click', async e => {
     polen: r.polen ? r.polen.nivel : null, condiciones: [...estado.condiciones], origen: { ...estado.origen }, objetivo: estado.perfil.objetivo,
     sensacion: estado.corrida.sensacion, cumplio: estado.corrida.cumplio, ambiente: [...estado.corrida.ambiente], evaluacion: evaluacionFinal(), comentario: estado.corrida.comentario,
     // v12 · Tu archivo: el lugar, la foto (si sacó) y el dibujo del recorrido (máx. 48 puntos) para la postal sin foto
-    lugar: b.partida.nombre, foto: estado.corrida.foto || null, trazo: simplificarTrazo(r.coords) };
+    lugar: b.partida.nombre, foto: estado.corrida.foto || null, trazo: simplificarTrazo(r.coords),
+    // v16: el trayecto exacto (tramos en orden y sentido) y la red con la que se armó, para repetirlo sin cambios
+    ruta: r.ruta || null, red: RespiraRed.firma || null };
   estado.ultimaCorrida = registro;
   try {
     const corridas = leerCorridas();

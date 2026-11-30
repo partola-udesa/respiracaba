@@ -55,6 +55,7 @@
       };
       if (capas.tramos !== nT) console.warn('capas.js no coincide con red.js: volvé a correr codigo/construir_capas_alergias_agua.py');
       red.circuito = cercaniaCircuitos(red);
+      red.firma = `${j.generado}:${nT}`;   // v16: identifica esta red; un trayecto guardado solo vale con la misma red
       // v16: 1 = subida: rampa, pasarela o puente (OSM incline) o pendiente de 4 % o más (curvas de nivel de la Ciudad)
       red.subida = new Uint8Array(nT); red.pendiente = new Uint8Array(nT);   // pendiente en %, 0 = sin dato
       if (subidas && subidas.tramos === nT) {
@@ -367,6 +368,23 @@
   /* ---------- 4c. v16 · Volver a hacer una corrida guardada ----------
      Sigue el trazo guardado (hasta 48 puntos): va de esquina en esquina por el camino más corto entre puntos seguidos,
      así sale el mismo recorrido, y lo describe con los datos de hoy (polen, viento, nivel). */
+  /* v16 · Repetir un trayecto guardado tal cual: los mismos tramos, en el mismo orden y sentido. Solo se recalculan los
+     datos de hoy (polen según la fecha y el viento). Devuelve null si el trayecto se guardó con otra red de calles
+     (otra versión de red.js) o si no es un camino continuo: en ese caso se usa rehacerRecorrido con el trazo. */
+  async function recorridoGuardado({ ruta, firma, factores, pesos = {}, nocturno = false, alergias = [], fecha = new Date(), viento = null }) {
+    await cargar();
+    if (!ruta || !ruta.length || firma !== red.firma) return null;
+    const pasos = ruta.map(n => n < 0 ? { tramo: -n - 1, alReves: true } : { tramo: n, alReves: false });
+    if (pasos.some(p => !(p.tramo >= 0 && p.tramo < red.nT))) return null;
+    // cada tramo tiene que empezar donde terminó el anterior
+    const fin = p => p.alReves ? red.a[p.tramo] : red.b[p.tramo], inicio = p => p.alReves ? red.b[p.tramo] : red.a[p.tramo];
+    for (let i = 1; i < pasos.length; i++) if (inicio(pasos[i]) !== fin(pasos[i - 1])) return null;
+    polenActual = riesgoPolen(alergias, fecha, viento);
+    const pref = puntajePreferencias(factores, nocturno, pesos);
+    return describir(pasos, pref, nocturno, polenActual);
+  }
+
+  /* Para corridas guardadas antes de v16 (solo tienen el trazo): se arma un camino que siga esos puntos. Es aproximado. */
   async function rehacerRecorrido({ trazo, factores, pesos = {}, nocturno = false, alergias = [], fecha = new Date(), viento = null }) {
     await cargar();
     polenActual = riesgoPolen(alergias, fecha, viento);
@@ -661,6 +679,8 @@
         viento: polen.viento, mes: polen.mes
       } : null,
       calles, tramos: unirTramos(tramos), coords,
+      // v16: el trayecto exacto, para guardarlo y repetirlo igual: índice de cada tramo en orden; negativo = recorrido al revés
+      ruta: pasos.map(({ tramo, alReves }) => alReves ? -(tramo + 1) : tramo),
       tramosPolen: polen ? tramos.filter(t => t.polen >= 45).map(t => t.coords) : [],   // para marcarlos en el mapa
       zonasSubida: zonasDeSubida(tramos)                                                  // v16: un ícono por zona en el mapa
     };
@@ -730,5 +750,5 @@
     return { calles: calles.slice(0, 2), distancia: Math.round(c.distancia), lon: red.lon[c.nodo], lat: red.lat[c.nodo] };
   }
 
-  globalThis.RespiraRed = { esquinaConNombre, cargar, cargarScript, armarRecorridos, rehacerRecorrido, distanciaDirecta, armarLetra, promedioCiudad, indiceZona, buscarEsquina, metros, get fuentes() { return red && red.fuentes; } };
+  globalThis.RespiraRed = { esquinaConNombre, cargar, cargarScript, armarRecorridos, recorridoGuardado, rehacerRecorrido, get firma() { return red && red.firma; }, distanciaDirecta, armarLetra, promedioCiudad, indiceZona, buscarEsquina, metros, get fuentes() { return red && red.fuentes; } };
 })();

@@ -231,7 +231,7 @@
     const datos = $('#archivo-foco .archivo-foco__datos'), antes = datos ? datos.textContent : '';
     repetirDirecto({
       corrida: r.corrida || null,
-      lugar: { nombre: r.lugar, lat: r.lat, lon: r.lon, km: r.km },
+      lugar: { id: r.id, nombre: r.lugar, lat: r.lat, lon: r.lon, km: r.km },
       alEmpezar: () => { if (datos) datos.textContent = 'Preparando tu recorrido…'; },
       alFallar: err => { if (datos) datos.textContent = err.message; setTimeout(() => { if (datos) datos.textContent = antes; }, 3000); }
     }).finally(() => { repitiendo = false; });
