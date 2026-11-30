@@ -58,7 +58,8 @@
   <symbol id="i-reloj" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
   <symbol id="i-corredor" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2v5M6 11l3-3 4 1 2 3 3 1M11 15l1-5"/></g></symbol>
   <symbol id="i-repetir" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"/></symbol>
-  <symbol id="i-letra" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M5 19 10 5h1l5 14M7 14h7M18 8v6M15 11h6"/></symbol>
+  <!-- v18: el challenge pasa a tener un corredor hecho con dos ondas (brazos y piernas) y un punto (la cabeza) -->
+  <symbol id="i-letra" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 8.6c1.7-1.6 3.4-2.1 5.1-1.4 2.1.9 3.7 3.4 5.5 4.5 1 .6 2.1.6 2.9-.1"/><path d="M3 15.3c.8.9 2 1.7 3.8 1.7 2.4 0 3.6-1.6 4.9-3.7l.7-1 5.3 5.6c.3.3.8.3 1.1 0l.9-.8"/><circle cx="16.9" cy="5.9" r="1.25" fill="currentColor" stroke="none"/></g></symbol>
   <symbol id="i-ruta" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></g></symbol>
 </svg>
 
@@ -199,19 +200,19 @@
       <span class="tarjeta-accion__textos"><span class="tarjeta-accion__titulo">Armá tu recorrido</span><span class="tarjeta-accion__descripcion">Personalizá tu salida según tus tiempos, distancia y entorno.</span></span>
       <svg class="icono"><use href="#i-derecha"/></svg>
     </button>
-    <button class="tarjeta-accion tarjeta-accion--segunda tarjeta-accion--archivo" data-ir="archivo">
-      <span class="tarjeta-accion__fila">
+    <!-- v18: "Tus recorridas" y "Respira challenge" con el mismo peso, verticales, una al lado de la otra -->
+    <div class="tarjetas-par">
+      <button class="tarjeta-accion tarjeta-accion--vertical tarjeta-accion--segunda" data-ir="archivo">
         <span class="tarjeta-accion__icono"><svg class="icono"><use href="#i-camara"/></svg></span>
-        <span class="tarjeta-accion__textos"><span class="tarjeta-accion__titulo">Tus recorridas</span><span class="tarjeta-accion__descripcion">Tu archivo de salidas: miralas, comparalas y repetí la que quieras.</span></span>
-        <svg class="icono"><use href="#i-derecha"/></svg>
-      </span>
-      <span class="abanico abanico--inicio" id="abanico-inicio" aria-hidden="true"></span>
-    </button>
-    <button class="tarjeta-accion" data-ir="challenge">
-      <span class="tarjeta-accion__icono"><svg class="icono"><use href="#i-letra"/></svg></span>
-      <span class="tarjeta-accion__textos"><span class="tarjeta-accion__titulo">Respira challenge</span><span class="tarjeta-accion__descripcion">Escribí una palabra corriendo: una letra por día.</span></span>
-      <svg class="icono"><use href="#i-derecha"/></svg>
-    </button>
+        <span class="tarjeta-accion__textos"><span class="tarjeta-accion__titulo">Tus recorridas</span><span class="tarjeta-accion__descripcion">Mirá tus salidas y repetí la que quieras.</span></span>
+        <span class="tarjeta-accion__imagen"><span class="abanico abanico--inicio" id="abanico-inicio" aria-hidden="true"></span></span>
+      </button>
+      <button class="tarjeta-accion tarjeta-accion--vertical" data-ir="challenge">
+        <span class="tarjeta-accion__icono"><svg class="icono"><use href="#i-letra"/></svg></span>
+        <span class="tarjeta-accion__textos"><span class="tarjeta-accion__titulo">Respira challenge</span><span class="tarjeta-accion__descripcion">Escribí una palabra o dibujá una figura corriendo.</span></span>
+        <span class="tarjeta-accion__imagen tarjeta-accion__imagen--corredor" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 8.6c1.7-1.6 3.4-2.1 5.1-1.4 2.1.9 3.7 3.4 5.5 4.5 1 .6 2.1.6 2.9-.1"/><path d="M3 15.3c.8.9 2 1.7 3.8 1.7 2.4 0 3.6-1.6 4.9-3.7l.7-1 5.3 5.6c.3.3.8.3 1.1 0l.9-.8"/><circle cx="16.9" cy="5.9" r="1.25" fill="currentColor" stroke="none"/></g></svg></span>
+      </button>
+    </div>
   </div>
 </section>
 

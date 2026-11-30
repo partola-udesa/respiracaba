@@ -749,6 +749,16 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .mini-foto--sola { width: 96px; height: 172px; border-radius: 28px; transform: rotate(5deg); animation: entrar-foto .7s .5s var(--curva) both; box-shadow: 0 16px 34px rgba(16,32,15,.28); }
 @keyframes entrar-foto { from { opacity: 0; transform: rotate(-12deg) translateY(30px) scale(.8); } to { opacity: 1; transform: rotate(5deg); } }
 .tarjeta-accion--archivo { flex-direction: column; align-items: stretch; gap: 0; }
+/* v18 · Inicio: "Tus recorridas" y "Respira challenge" del mismo tamaño, verticales, una al lado de la otra */
+.tarjetas-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e12); }
+.tarjeta-accion--vertical { flex-direction: column; align-items: flex-start; gap: var(--e8); padding: var(--e16); min-width: 0; }
+.tarjeta-accion--vertical .tarjeta-accion__icono { width: 40px; height: 40px; }
+.tarjeta-accion--vertical .tarjeta-accion__titulo { font-size: 17px; line-height: 1.2; }
+.tarjeta-accion--vertical .tarjeta-accion__descripcion { font-size: 12px; }
+.tarjeta-accion__imagen { margin-top: auto; align-self: stretch; height: 96px; border-radius: var(--radio-m); display: grid; place-items: center; overflow: hidden; }
+.tarjeta-accion__imagen .abanico--inicio { height: 96px; margin: 0; }
+.tarjeta-accion__imagen--corredor { background: var(--oscuro); color: var(--acento); }
+.tarjeta-accion__imagen--corredor svg { width: 72px; height: 72px; }
 .tarjeta-accion__fila { display: flex; align-items: center; gap: var(--e16); }
 
 /* v16 · TU NIVEL: cuatro preguntas en un bloque, cada una con opciones parejas (como los segmentos),

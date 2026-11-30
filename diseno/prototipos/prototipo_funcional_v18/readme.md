@@ -17,6 +17,10 @@ Copia fija de la app a partir de v17 (sin `codigo/` ni `datasets/`: el script de
 - Prueba: salida a 2 días → clima de esa hora; a 10 días → clima de esa hora (antes, nada); a 20 días → sin pronóstico; fecha escrita a mano a 30 días → error.
 - Sigue sin cambiar con la hora: el tránsito (promedio de día hábil entre mañana y tarde) y el aire (promedio de varios meses). El dataset de colectivos tiene franjas horarias y fin de semana: usarlo implica volver a generar la red.
 
+**Inicio y logo del challenge** (`index.html` → `#inicio` y símbolo `i-letra`)
+- El challenge tiene un ícono nuevo: un corredor hecho con dos ondas (brazos y piernas) y un punto (la cabeza), en línea como los demás íconos. Reemplaza a la "A+" en el inicio y en el menú.
+- En el inicio, "Armá tu recorrido" sigue horizontal y a todo el ancho; debajo, "Tus recorridas" y "Respira challenge" quedan con el mismo peso, verticales y una al lado de la otra. Cada una lleva una imagen al pie de la misma altura: el abanico de fotos (5, antes 9) y el corredor grande en lima sobre verde oscuro. Textos más cortos: "Mirá tus salidas y repetí la que quieras." y "Escribí una palabra o dibujá una figura corriendo.".
+
 ## Pendiente
 - Probar el dictado en el celular, con la dirección de prueba de Vercel de la rama `whisper`: iPhone con Safari y con Chrome, y Android con Chrome.
 - Renovar la clave de `app/.env.local` para poder probar la IA con `vercel dev`.

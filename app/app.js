@@ -1771,7 +1771,8 @@ alMostrar.guardado = (anterior => () => {
   $('#guardado-titulo').innerHTML = nombre ? `¡Bien ${escapar(nombre)}!<br>Recorrido guardado.` : '¡Recorrido guardado!';
   $('#ver-archivo').textContent = c && c.foto ? 'Tu foto ya está en tu archivo · Ver' : 'Ver tu recorrido en tu archivo';
 })(alMostrar.guardado);
-alMostrar.inicio = (anterior => () => { if (anterior) anterior(); $('#abanico-inicio').innerHTML = RespiraArchivo.abanico(9); })(alMostrar.inicio);
+// v18: 5 fotos (antes 9), porque la tarjeta ocupa media columna
+alMostrar.inicio = (anterior => () => { if (anterior) anterior(); $('#abanico-inicio').innerHTML = RespiraArchivo.abanico(5); })(alMostrar.inicio);
 
 /* ---------- 16b. MENÚ (v15) ----------
    Se abre desde el botón ☰ del encabezado. Punto medio entre una lista simple y la rueda de la referencia:
