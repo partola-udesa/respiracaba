@@ -9,6 +9,11 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Alternativa descartada:** …
 -->
 
+## 2026-11-30 — v19 en app/: el challenge arranca vacío
+- **Qué:** sin palabra elegida, el challenge ya no arranca con "LOVE" ni calcula sus letras: el campo "TU PALABRA" queda para completar y el botón dice "Escribí tu palabra para empezar". El "LOVE" de ejemplo guardado sin letras hechas se toma como "todavía no eligió".
+- **Por qué:** los ejemplos parecían recorridos del runner; el challenge tiene que empezar con su propia palabra.
+- **Alternativa descartada:** dejar el ejemplo con una etiqueta "Ejemplo" (como en "Tus recorridas"): en el challenge, la palabra es lo primero que el runner tiene que decidir.
+
 ## 2026-11-30 — v18 en app/: dictado con Whisper, programar hasta 15 días, inicio y fin del challenge
 - **Qué (dictado):** el micrófono del comentario usa primero el dictado del navegador y, si no lo tiene o falla (Chrome en iPhone, navegadores dentro de otras apps, dictado de iOS apagado), graba el audio y lo pasa a texto con Whisper en Groq (tarea `transcribir`, `whisper-large-v3-turbo`, misma `GROQ_API_KEY`). El audio no se guarda.
 - **Por qué (dictado):** en el celular el micrófono no andaba en muchos casos. Se revierte lo decidido el 3/11/2026 ("Whisper fuera de alcance"): el dictado del navegador alcanzaba en la compu, pero no en el celular.

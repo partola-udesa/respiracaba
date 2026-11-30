@@ -1367,7 +1367,9 @@ const PALABRAS_SUGERIDAS = ['CORRÉ', 'META', 'TIEMPO', 'GANÁ'];
 const RADIO_ZONA = 1800;   // "Cerca de mí" y "un lugar": la letra cae a menos de 1,8 km
 let challenge;
 try { challenge = JSON.parse(localStorage.getItem('respira-challenge')); } catch (e) { challenge = null; }
-if (!challenge || !challenge.palabra) challenge = { palabra: 'LOVE', hechas: [], inicio: null };
+// v19: sin palabra de ejemplo. Arranca vacío, con el campo listo para escribir. "LOVE" sin letras hechas era la palabra
+// de ejemplo de versiones anteriores (quedaba guardada al calcular sus letras): se toma como "todavía no eligió".
+if (!challenge || typeof challenge.palabra !== 'string' || (challenge.palabra === 'LOVE' && !(challenge.hechas || []).length)) challenge = { palabra: '', hechas: [], inicio: null };
 challenge.zona ??= null;          // null = toda la Ciudad · { nombre, lon, lat } = alrededor de ese punto
 challenge.lugares ??= {};         // índice de la letra → { lon, lat, giro, alto } (dónde quedó dibujada)
 delete challenge.centro;          // v12 guardaba un centro fijo (Primera Junta)
@@ -1386,7 +1388,7 @@ function etiquetaDia(i) {
   return i === proxima ? `Hoy · ${DIAS[d.getDay()]}` : DIAS[d.getDay()];
 }
 function cambiarPalabra(palabra) {
-  if (!palabra || palabra === challenge.palabra) return;
+  if (palabra === challenge.palabra) return;   // v19: borrar todo deja el challenge vacío otra vez
   challenge = { ...challenge, palabra, hechas: [], inicio: null, lugares: {} }; guardarChallenge(); dibujarChallenge();
 }
 function cambiarZona(zona) {
@@ -1430,8 +1432,10 @@ async function dibujarChallenge() {
     </button>`).join('');
   const boton = $('#empezar-letra');
   boton.disabled = true;
-  boton.innerHTML = proxima < 0 ? `¡Palabra completa! ${icono('check')}` : 'Buscando en la Ciudad…';
   $('#palabra-ciudad').hidden = true;
+  // v19: sin palabra no se calcula nada: el campo queda para completar
+  if (!palabra) { boton.textContent = 'Escribí tu palabra para empezar'; return; }
+  boton.innerHTML = proxima < 0 ? `¡Palabra completa! ${icono('check')}` : 'Buscando en la Ciudad…';
   const listas = [];
   for (let i = 0; i < palabra.length; i++) {
     try {
@@ -1859,7 +1863,8 @@ function abrirMenu() {
   $('#menu-nivel').hidden = !p.nivelPuntaje;
   dibujarAvatares();
   const faltan = [...challenge.palabra].length - challenge.hechas.length;
-  $('#menu-dato-challenge').textContent = faltan ? `${challenge.palabra} · ${faltan === 1 ? 'falta 1 letra' : `faltan ${faltan} letras`}` : `${challenge.palabra} · ¡completa!`;
+  $('#menu-dato-challenge').textContent = !challenge.palabra ? 'Elegí tu palabra'   // v19: sin palabra de ejemplo
+    : faltan ? `${challenge.palabra} · ${faltan === 1 ? 'falta 1 letra' : `faltan ${faltan} letras`}` : `${challenge.palabra} · ¡completa!`;
   dibujarSemana();
   $$('.menu__item').forEach(b => b.toggleAttribute('aria-current', b.dataset.menuIr === estado.pantalla));
   menu.hidden = false;
