@@ -244,37 +244,15 @@
 <section class="pantalla" id="challenge" data-encabezado hidden>
   <div class="contenido">
     <div class="encabezado">
-      <h1 class="titulo" id="challenge-titulo">Escribí una palabra corriendo</h1>
-      <p class="cuerpo cuerpo--oscuro" id="challenge-bajada">Un recorrido por cada letra, una por día.</p>
+      <h1 class="titulo">Escribí una palabra corriendo</h1>
+      <p class="cuerpo cuerpo--oscuro">Un recorrido por cada letra, una por día.</p>
     </div>
-    <!-- v16 (rama challenge-dibujo): además de la palabra, se puede dibujar una figura con el dedo -->
-    <div class="segmentos" id="challenge-modos" role="group" aria-label="Qué querés dibujar corriendo">
-      <button class="segmento" type="button" data-modo="palabra" aria-pressed="true">Palabra</button>
-      <button class="segmento" type="button" data-modo="dibujo" aria-pressed="false">Dibujo</button>
-    </div>
-    <div class="dibujo solo-dibujo">
-      <div class="dibujo__lienzo">
-        <canvas id="lienzo" aria-label="Lienzo para dibujar la figura con el dedo"></canvas>
-        <p class="dibujo__pista" id="lienzo-pista">Dibujá acá con el dedo</p>
-      </div>
-      <div class="dibujo__acciones">
-        <button class="chip" type="button" id="dibujo-deshacer">Deshacer</button>
-        <button class="chip" type="button" id="dibujo-borrar">Borrar</button>
-        <div class="segmentos dibujo__km" id="dibujo-km" role="group" aria-label="Largo del recorrido">
-          <button class="segmento" type="button" data-km="2" aria-pressed="false">2 km</button>
-          <button class="segmento" type="button" data-km="3" aria-pressed="true">3 km</button>
-          <button class="segmento" type="button" data-km="5" aria-pressed="false">5 km</button>
-          <button class="segmento" type="button" data-km="8" aria-pressed="false">8 km</button>
-        </div>
-      </div>
-      <p class="nota">Las líneas rectas se leen mejor: las calles son una grilla.</p>
-    </div>
-    <label class="campo-palabra solo-palabra">
+    <label class="campo-palabra">
       <span class="sr">Tu palabra</span>
       <input id="palabra" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TU PALABRA">
       <span class="campo-palabra__cuenta" id="cuenta-letras">0/8</span>
     </label>
-    <div class="sugerencias-palabra solo-palabra">
+    <div class="sugerencias-palabra">
       <span class="chico chico--oscuro">Probá:</span>
       <div class="sugerencias-palabra__lista" id="palabras-sugeridas"></div>
     </div>
@@ -290,23 +268,15 @@
       <ul class="sugerencias" id="zona-sugerencias" role="listbox" hidden></ul>
     </div>
     <p class="nota" id="zona-texto"></p>
-    <section class="dibujo-resultado solo-dibujo" id="dibujo-resultado" aria-live="polite" hidden>
-      <div class="dibujo-resultado__fila">
-        <figure class="dibujo-resultado__caja"><span id="dibujo-tuyo"></span><figcaption>Tu dibujo</figcaption></figure>
-        <figure class="dibujo-resultado__caja"><span class="dibujo-resultado__marco"><span class="dibujo-resultado__mapa" id="dibujo-mapa"></span></span><figcaption>Tu recorrido</figcaption></figure>
-      </div>
-      <p class="dibujo-resultado__datos" id="dibujo-datos"></p>
-    </section>
-    <div class="letras solo-palabra" id="letras" aria-live="polite"></div>
-    <section class="palabra-ciudad solo-palabra" id="palabra-ciudad" aria-label="Tu palabra en la Ciudad" hidden>
+    <div class="letras" id="letras" aria-live="polite"></div>
+    <section class="palabra-ciudad" id="palabra-ciudad" aria-label="Tu palabra en la Ciudad" hidden>
       <h2 class="subtitulo subtitulo--chico">Tu palabra en la Ciudad</h2>
       <div class="mapa palabra-ciudad__mapa" id="mapa-palabra"></div>
       <p class="nota">Tocá una letra para correrla.</p>
     </section>
   </div>
   <div class="pie pie--claro">
-    <button class="boton solo-palabra" id="empezar-letra" data-enter disabled>Buscando en la Ciudad…</button>
-    <button class="boton solo-dibujo" id="armar-dibujo" type="button" disabled>Armar mi recorrido</button>
+    <button class="boton" id="empezar-letra" data-enter disabled>Buscando en la Ciudad…</button>
   </div>
 </section>
 
@@ -506,8 +476,7 @@
 <section class="pantalla" id="completado" data-encabezado data-sin-volver hidden>
   <div class="contenido">
     <div class="encabezado"><h1 class="titulo">Tu recorrido completado</h1></div>
-    <!-- v16: el mapa va dentro de un marco: con una letra o un dibujo se gira y toma el tamaño de su contenedor -->
-    <div class="mapa mapa--chico"><div class="mapa__girable" id="mapa-completado"></div></div>
+    <div class="mapa mapa--chico" id="mapa-completado"></div>
     <div class="datos-fila datos-fila--tarjeta">
       <div class="dato"><b id="completado-km">–</b><span>km</span></div>
       <div class="dato"><b id="completado-min">–</b><span>min</span></div>
@@ -517,6 +486,12 @@
       <div><span class="chico"><span class="punto"></span>Respirabilidad del recorrido</span>
         <div class="barra"><i id="completado-barra"></i></div></div>
       <span class="numero" id="completado-indice">–</span>
+    </div>
+    <h2 class="subtitulo">¿Cómo te sentiste?</h2>
+    <div class="sensaciones" data-grupo="sensacion" data-tipo="uno">
+      <button class="sensacion" data-valor="comoda" aria-pressed="false"><svg class="icono"><use href="#i-cara-bien"/></svg>Cómoda</button>
+      <button class="sensacion" data-valor="regular" aria-pressed="false"><svg class="icono"><use href="#i-cara-regular"/></svg>Regular</button>
+      <button class="sensacion" data-valor="incomoda" aria-pressed="false"><svg class="icono"><use href="#i-cara-mal"/></svg>Incómoda</button>
     </div>
   </div>
   <div class="pie"><button class="boton" data-ir="experiencia" data-enter>Siguiente <svg class="icono"><use href="#i-derecha"/></svg></button></div>
@@ -529,14 +504,6 @@
       <div class="pasos" aria-label="Paso 1 de 2"><i class="hecho"></i><i></i></div>
       <h1 class="titulo">Contanos un poco más de tu experiencia</h1>
     </div>
-    <!-- v16: "¿Cómo te sentiste?" pasa acá desde "Tu recorrido completado", junto con las demás preguntas -->
-    <h2 class="subtitulo subtitulo--chico">¿Cómo te sentiste?</h2>
-    <div class="sensaciones" data-grupo="sensacion" data-tipo="uno">
-      <button class="sensacion" data-valor="comoda" aria-pressed="false"><svg class="icono"><use href="#i-cara-bien"/></svg>Cómoda</button>
-      <button class="sensacion" data-valor="regular" aria-pressed="false"><svg class="icono"><use href="#i-cara-regular"/></svg>Regular</button>
-      <button class="sensacion" data-valor="incomoda" aria-pressed="false"><svg class="icono"><use href="#i-cara-mal"/></svg>Incómoda</button>
-    </div>
-    <hr class="divisor divisor--oscuro">
     <h2 class="subtitulo subtitulo--chico">¿El recorrido cumplió con lo que buscabas?</h2>
     <div class="chips" data-grupo="cumplio" data-tipo="uno">
       <button class="chip" data-valor="si" aria-pressed="false">Sí</button>

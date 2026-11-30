@@ -316,7 +316,6 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .mapa { position: relative; background: var(--mapa-fondo); overflow: hidden; }
 .mapa--fondo { position: absolute; inset: 0; z-index: 0; }
 .mapa--chico { height: 200px; border-radius: var(--radio-tarjeta); flex: none; border: 1px solid var(--vidrio-borde); }
-.mapa__girable { position: absolute; inset: 0; }   /* v16: el mapa que se gira queda dentro del marco, no tapa la pantalla */
 .mapa__degradado { position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(to bottom, rgba(231,236,230,.92) 0%, rgba(231,236,230,.55) 18%, rgba(231,236,230,0) 34%, rgba(213,221,214,0) 60%, rgba(213,221,214,.55) 100%); }
 .mapa__estado { position: absolute; z-index: 3; left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: var(--radio-boton);
@@ -799,31 +798,6 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .menu.abierto .menu__nivel .regla-nivel__linea { stroke-dasharray: 1; animation: trazar-regla 1s .15s var(--curva) both; }
 .menu.abierto .menu__nivel .regla-nivel__punto { animation: aparecer .4s .8s var(--curva) both; }
 
-/* v16 · rama challenge-dibujo: dibujá una figura con el dedo y la app la arma con calles reales */
-#challenge:not(.modo-dibujo) .solo-dibujo, #challenge.modo-dibujo .solo-palabra { display: none !important; }
-#challenge-modos { align-self: flex-start; }
-.dibujo { display: flex; flex-direction: column; gap: var(--e12); }
-.dibujo__lienzo { position: relative; aspect-ratio: 1 / 1; max-height: 52vh; border-radius: var(--radio-tarjeta); background: #fff;
-  border: 1.5px dashed var(--campo-borde); overflow: hidden;
-  background-image: linear-gradient(var(--linea) 1px, transparent 1px), linear-gradient(90deg, var(--linea) 1px, transparent 1px); background-size: 28px 28px; }
-.dibujo__lienzo canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-.dibujo__pista { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font-size: 14px; color: var(--texto-3); pointer-events: none; }
-.dibujo__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e8); }
-.dibujo__acciones .chip { min-height: 36px; font-size: 13px; }
-.dibujo__km { margin-left: auto; }
-.dibujo__km .segmento { min-height: 32px; padding: 0 10px; font-size: 13px; }
-.dibujo__km .segmento[aria-pressed="true"]::before { display: none; }
-.dibujo-resultado { display: flex; flex-direction: column; gap: var(--e8); animation: aparecer .3s var(--curva); }
-.dibujo-resultado__fila { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e12); }
-.dibujo-resultado__caja { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.dibujo-resultado__caja > span { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: var(--radio-m); overflow: hidden; background: #fff; border: 1px solid var(--vidrio-borde); }
-#dibujo-tuyo svg { width: 100%; height: 100%; }   /* solo el dibujo: el mapa de al lado usa su propio svg (Leaflet) */
-/* el mapa se gira para que la figura quede derecha: va adentro de un marco con tamaño (como .letra__mapa) */
-.dibujo-resultado__mapa { position: absolute; inset: 0; }
-#dibujo-tuyo polyline { fill: none; stroke: var(--acento-tinta); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.dibujo-resultado__caja figcaption { font-size: 12px; font-weight: 600; color: var(--texto-2); text-align: center; }
-.dibujo-resultado__datos { margin: 0; font-size: 14px; color: var(--texto-1); text-align: center; font-variant-numeric: tabular-nums; }
-
 /* ---------- 26. v13 · PANTALLAS DE "RESPIRA FINAL?" AL DETALLE ----------
    Valores tomados de los frames 03, 05c, 06, 08, 09a/b, 11, 12, 13 y 14 (Figma `respiracaba`). */
 .cuerpo, .cuerpo--oscuro { color: var(--texto-1); }
@@ -923,7 +897,7 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 /* 11 · Tu recorrido completado (variante de números grandes) */
 #completado .datos-fila--tarjeta { border-color: #85A63A; background: rgba(255,255,255,.06); padding: 24px 20px; }
 #completado .datos-fila--tarjeta .dato + .dato { border-left-color: #0A0F0C; }
-#completado .datos-fila--tarjeta .dato b { font-size: clamp(30px, 9vw, 40px); font-weight: 500; line-height: 1.2; color: #4A640C; white-space: nowrap; letter-spacing: -0.02em; }   /* v16: que "4:30" entre en su casillero */
+#completado .datos-fila--tarjeta .dato b { font-size: 45px; font-weight: 500; line-height: 1.2; color: #4A640C; }
 #completado .datos-fila--tarjeta .dato span { color: #0A0F0C; }
 #completado .respirabilidad { background: rgba(200,241,105,.36); border: 1px solid #A7C85C; box-shadow: none; }
 #completado .respirabilidad .barra { background: rgba(16,79,32,.25); }
