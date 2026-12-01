@@ -699,6 +699,12 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .capsula--foco .capsula__foto { box-shadow: 0 0 0 3px var(--acento-tinta), 0 14px 30px rgba(16,32,15,.32); }
 .onda:focus-visible .capsula--foco .capsula__foto { box-shadow: 0 0 0 3px var(--acento-tinta), 0 0 0 6px var(--acento), 0 14px 30px rgba(16,32,15,.32); }
 .capsula--propia .capsula__foto::before { content: ""; position: absolute; z-index: 1; top: 8px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 0 2px rgba(16,32,15,.4); }
+/* v21: sin recorridas, la primera queda por completar: contorno punteado y "+". Lleva a armar un recorrido. */
+.capsula--vacia { transform: scale(1.08); }
+.capsula--vacia .capsula__foto { display: grid; place-items: center; cursor: pointer; background: rgba(200,241,105,.18); border: 2px dashed var(--acento-tinta); color: var(--acento-tinta); }
+.capsula--vacia .capsula__foto::after { display: none; }
+.capsula--vacia .capsula__foto .icono { width: 26px; height: 26px; }
+.archivo--vacio .aviso-repetir, .archivo--vacio #archivo-modos { display: none; }
 .capsula__valor { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 2px 7px; border-radius: var(--radio-boton); white-space: nowrap;
   background: rgba(255,255,255,.95); box-shadow: 0 2px 8px rgba(16,32,15,.12); color: var(--texto-1); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background .25s, color .25s; }
 .capsula__valor:empty { display: none; }
@@ -734,6 +740,10 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .abanico--inicio { height: 116px; margin-top: var(--e8); gap: 0; }
 .abanico--inicio .mini-foto { width: 30px; height: 82px; border-radius: 15px; margin: 0 -3px;
   transform: translateY(calc(sin(var(--t) * 0.8rad) * -18px)) rotate(calc(cos(var(--t) * 0.8rad) * -10deg)); }
+/* v21: sin recorridas, el abanico del inicio es un lugar vacío con "+" */
+.mini-foto.mini-foto--vacia { display: inline-grid; place-items: center; background: rgba(200,241,105,.35); border: 2px dashed var(--acento-tinta); color: var(--acento-tinta); box-shadow: none; }
+.abanico--inicio .mini-foto--vacia { width: 40px; height: 100px; border-radius: 20px; transform: none; }
+.mini-foto--vacia .icono { width: 20px; height: 20px; }
 .abanico--sumar { height: 150px; }
 .abanico--sumar > span:first-child { display: flex; align-items: center; }
 .abanico--sumar .mini-foto { margin: 0 -6px; transform: rotate(calc(var(--t) * 7deg)) translateY(calc(var(--t) * var(--t) * 4px)); }

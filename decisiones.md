@@ -9,6 +9,12 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Alternativa descartada:** …
 -->
 
+## 2026-11-30 — v21 en app/: archivo vacío con "+" y circulares largos sin cuelgue
+- **Qué (archivo):** "Tus recorridas" ya no se completa con 12 recorridos de ejemplo. Sin recorridas, muestra la cápsula de la primera por completar, con un "+" que lleva a armar un recorrido (también en la tarjeta del inicio).
+- **Por qué (archivo):** los ejemplos parecían salidas del runner; el archivo tiene que empezar vacío, como el challenge (v19).
+- **Qué (recorridos):** si un vértice de la vuelta circular cae fuera de la red de calles, se acerca a la partida hasta encontrar calles o se descarta esa dirección; un camino sin esquina de llegada devuelve "sin camino".
+- **Por qué (recorridos):** con un circular de 40 km el cálculo no terminaba, llenaba la memoria y en el celular Safari recargaba la página (volvía al inicio).
+
 ## 2026-11-30 — v20 en app/: el dictado ya no inventa texto en el silencio
 - **Qué:** Whisper pasa de `whisper-large-v3-turbo` a `whisper-large-v3`, con `temperature 0` y respuesta detallada: el servidor descarta los fragmentos que el modelo marca como "sin voz" (no_speech_prob > 0,5) y frases típicas inventadas ("Gracias.", "Subtítulos…") cuando el audio es dudoso. El celular mide el volumen mientras graba y, si no captó voz, no manda el audio y avisa.
 - **Por qué:** con silencio o ruido Whisper devolvía "Gracias." u otro texto que el runner nunca dijo. El turbo no indica cuándo un fragmento no tiene voz; el completo sí.

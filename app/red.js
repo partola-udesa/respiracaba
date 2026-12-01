@@ -176,6 +176,9 @@
 
   /* ---------- 3. Dijkstra: el camino de menor costo entre dos esquinas ---------- */
   function camino(desde, hasta, costo) {
+    // v21: sin esquina (un punto fuera de la red) no hay camino. Antes el armado del trayecto no terminaba nunca
+    // y en el celular se llenaba la memoria y la página se recargaba (pasaba con un circular de 40 km).
+    if (desde < 0 || hasta < 0) return null;
     const n = red.nN, dist = new Float64Array(n).fill(Infinity), previo = new Int32Array(n).fill(-1);
     const heap = new MonticuloMinimo();
     dist[desde] = 0; heap.push(desde, 0);
@@ -257,11 +260,16 @@
   }
 
   // Punto de la red a cierta distancia y rumbo desde una esquina
+  // v21: si ese punto cae fuera de la Ciudad (el río, la provincia), se acerca hasta encontrar calles; si no hay, -1
   function puntoA(nodo, distancia, anguloGrados) {
     const ang = anguloGrados * Math.PI / 180;
-    const lon = red.lon[nodo] + distancia * Math.sin(ang) / (111320 * Math.cos(red.lat[nodo] * Math.PI / 180));
-    const lat = red.lat[nodo] + distancia * Math.cos(ang) / 110540;
-    return esquinaCercana(lon, lat).nodo;
+    for (let d = distancia; d > 100; d *= 0.8) {
+      const lon = red.lon[nodo] + d * Math.sin(ang) / (111320 * Math.cos(red.lat[nodo] * Math.PI / 180));
+      const lat = red.lat[nodo] + d * Math.cos(ang) / 110540;
+      const c = esquinaCercana(lon, lat);
+      if (c.nodo >= 0 && c.distancia < 400) return c.nodo;
+    }
+    return -1;
   }
   function rumbo(n1, n2) {
     const x = (red.lon[n2] - red.lon[n1]) * Math.cos(red.lat[n1] * Math.PI / 180), y = red.lat[n2] - red.lat[n1];

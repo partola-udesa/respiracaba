@@ -10,26 +10,11 @@
    Usa de app.js: $, $$, estado, irA, alMostrar, escapar, conComa, leerCorridas, repetirDirecto.
    ===================================================================== */
 (function () {
-  /* ---------- 1. Recorridos de ejemplo (fotos generadas en Figma, frame "Pirueta") ----------
-     km, minutos y sensación son de ejemplo. La respirabilidad NO: se calcula al abrir el archivo con las
-     calles a 400 m del lugar (RespiraRed.indiceZona). */
-  const EJEMPLOS = [
-    { id: 'costanera-norte',   lugar: 'Costanera Norte',      sub: 'Paseo junto al río',               desc: 'El río de un lado y la ciudad del otro. Viento de frente casi siempre.', lat: -34.5585, lon: -58.4005, km: 7.2, min: 43, fecha: '2026-09-06T07:10', sensacion: 'comoda' },
-    { id: 'barrancas-belgrano',lugar: 'Barrancas de Belgrano', sub: 'La glorieta y las barrancas',     desc: 'Subidas cortas y sombra de tipas: buen lugar para trabajar cuestas.', lat: -34.5612, lon: -58.4518, km: 3.8, min: 24, fecha: '2026-09-13T18:20', sensacion: 'comoda' },
-    { id: 'plaza-san-martin',  lugar: 'Plaza San Martín',     sub: 'Retiro, frente al Kavanagh',        desc: 'Mucho verde en el medio del centro, rodeado de avenidas.', lat: -34.5953, lon: -58.3752, km: 3.1, min: 20, fecha: '2026-09-20T08:00', sensacion: 'regular' },
-    { id: 'lagos-palermo',     lugar: 'Lagos de Palermo',     sub: 'Parque Tres de Febrero',            desc: 'La vuelta clásica a los lagos, plana y con árboles grandes.', lat: -34.5718, lon: -58.4195, km: 5.4, min: 32, fecha: '2026-09-27T07:30', sensacion: 'comoda' },
-    { id: 'parque-lezama',     lugar: 'Parque Lezama',        sub: 'San Telmo, la cúpula rusa',         desc: 'Escaleras, palmeras y el barrio alrededor. Corto pero con desnivel.', lat: -34.6283, lon: -58.3693, km: 3.5, min: 23, fecha: '2026-10-04T09:00', sensacion: 'regular' },
-    { id: 'parque-centenario', lugar: 'Parque Centenario',    sub: 'Caballito, bajo los jacarandás',    desc: 'En noviembre el camino queda violeta. El anillo mide 1,1 km.', lat: -34.6066, lon: -58.4357, km: 4.2, min: 26, fecha: '2026-10-11T18:40', sensacion: 'comoda' },
-    { id: 'reserva-ecologica', lugar: 'Reserva Ecológica',    sub: 'Costanera Sur',                     desc: 'Senderos de tierra entre cortaderas, con la ciudad de fondo.', lat: -34.6150, lon: -58.3548, km: 8.2, min: 50, fecha: '2026-10-18T08:15', sensacion: 'comoda' },
-    { id: 'parque-avellaneda', lugar: 'Parque Avellaneda',    sub: 'La casona de los Olivera',          desc: 'Eucaliptos, pasto y caminos de tierra en el oeste de la Ciudad.', lat: -34.6455, lon: -58.4775, km: 5.8, min: 35, fecha: '2026-10-25T17:50', sensacion: 'comoda' },
-    { id: 'lago-regatas',      lugar: 'Lago de Regatas',      sub: 'El puente blanco',                  desc: 'Atardecer sobre el lago y mucha gente corriendo a la misma hora.', lat: -34.5675, lon: -58.4125, km: 6.1, min: 37, fecha: '2026-11-01T19:10', sensacion: 'cansada' },
-    { id: 'puerto-madero',     lugar: 'Puerto Madero',        sub: 'Diques y Puente de la Mujer',       desc: 'Los diques, el Puente de la Mujer y los docks de ladrillo: todo plano y con el agua al lado.', lat: -34.6095, lon: -58.3638, km: 7.4, min: 44, fecha: '2026-11-05T06:50', sensacion: 'comoda' },
-    { id: 'planetario',        lugar: 'Planetario',           sub: 'Palermo, al atardecer',              desc: 'La cúpula reflejada en el lago. Buen cierre para una vuelta larga.', lat: -34.5697, lon: -58.4116, km: 5.0, min: 30, fecha: '2026-11-09T19:30', sensacion: 'comoda' },
-    { id: 'rosedal',           lugar: 'El Rosedal',           sub: 'Plaza Holanda',                     desc: 'Rosas, el puente blanco y el lago. Uno de los tramos más verdes de la Ciudad.', lat: -34.5717, lon: -58.4170, km: 4.6, min: 28, fecha: '2026-11-14T07:20', sensacion: 'comoda' }
-  ].map(e => ({ ...e, foto: `datos/archivo/${e.id}.jpg`, ejemplo: true, indice: null }));
-  const MIS_RECORRIDOS_PARA_OCULTAR_EJEMPLOS = 8;
+  /* ---------- 1. v21: sin recorridos de ejemplo ----------
+     Antes, mientras el runner tenía menos de 8 recorridas, el archivo se completaba con 12 ejemplos (fotos generadas
+     en Figma). Parecían salidas suyas: ahora el archivo arranca vacío, como el challenge (v19). */
 
-  /* ---------- 2. El archivo: ejemplos + recorridos del runner, en orden de fecha ---------- */
+  /* ---------- 2. El archivo: los recorridos del runner, en orden de fecha ---------- */
   function propios() {
     return leerCorridas().filter(c => c.busqueda && c.busqueda.partida).map((c, i) => ({
       id: 'propio-' + i, propio: true, fecha: c.fecha,
@@ -41,19 +26,16 @@
       foto: c.foto || null, trazo: c.trazo || null, corrida: c
     }));
   }
+  // v21: sin ejemplos. Solo las recorridas del runner; sin ninguna, el archivo muestra un lugar vacío con "+".
   function todos() {
-    const mios = propios();
-    const lista = mios.length >= MIS_RECORRIDOS_PARA_OCULTAR_EJEMPLOS ? mios : [...EJEMPLOS, ...mios];
-    return lista.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+    return propios().sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
   }
-  // Respirabilidad de los ejemplos: calculada sobre las calles (una vez)
+  // El promedio de las calles de CABA (la línea punteada), calculado una vez
   let calculados = null;
   async function completarIndices() {
     if (calculados) return calculados;
     calculados = (async () => {
-      const ciudad = await RespiraRed.promedioCiudad();
-      for (const e of EJEMPLOS) e.indice = (await RespiraRed.indiceZona(e.lon, e.lat, 400)) ?? (await RespiraRed.indiceZona(e.lon, e.lat, 800));   // junto al río, a 400 m puede no haber calles
-      return ciudad;
+      return RespiraRed.promedioCiudad();
     })();
     return calculados;
   }
@@ -88,8 +70,10 @@
 
   function armar() {
     lista = todos();
+    $('#archivo').classList.toggle('archivo--vacio', !lista.length);
+    if (!lista.length) return armarVacio();
     escena().innerHTML = lista.map((r, i) => `
-      <div class="capsula${r.propio ? ' capsula--propia' : ''}" data-i="${i}">
+      <div class="capsula" data-i="${i}">
         <span class="capsula__valor" data-valor="${i}"></span>
         <button class="capsula__foto${r.foto ? '' : ' foto-onda--postal'}" ${fondo(r)} tabindex="-1" aria-label="${escapar(r.lugar)}, ${fechaCorta(r.fecha)}">${contenidoTarjeta(r)}</button>
         <span class="capsula__pie" data-pie="${i}"></span>
@@ -99,6 +83,23 @@
     ordenar(true);
     completarIndices().then(c => { ciudad = c; dibujarValores(); dibujarLinea(); ordenar(modo === 1); focoMostrado = -1; });
   }
+
+  // v21: todavía sin recorridas: la cápsula de la primera, por completar. Tocarla lleva a armar un recorrido.
+  function armarVacio() {
+    capsulas = []; orden = [];
+    escena().innerHTML = `
+      <div class="capsula capsula--vacia">
+        <button class="capsula__foto" tabindex="-1" aria-label="Armá tu primer recorrido">${icono('mas')}</button>
+        <span class="capsula__pie">Tu primera</span>
+      </div>`;
+    $('#onda-camino polyline').setAttribute('points', '');
+    dibujarResumen();
+    $('#archivo-foco').innerHTML = `
+      <span class="archivo-foco__lugar">Tu primera recorrida</span>
+      <span class="archivo-foco__datos">Tocá el + y armá un recorrido.</span>`;
+    completarIndices().then(c => { ciudad = c; dibujarLinea(); });
+  }
+  function nuevoRecorrido() { estado.condicionesTocadas = false; irA('definir'); }
 
   // El orden de las fotos según el modo; "reiniciar" lleva el foco a la más reciente o a la #1
   function ordenar(reiniciar) {
@@ -162,7 +163,7 @@
     capsulas.forEach((c, j) => c.el.classList.toggle('capsula--foco', j === i));
     const r = lista[i];
     $('#archivo-foco').innerHTML = `
-      <span class="archivo-foco__fecha">${r.ejemplo ? '<b class="etiqueta-ejemplo">Ejemplo</b>' : r.propio ? '<b class="etiqueta-propia">Tuyo</b>' : ''}${modo === 1 ? `#${capsulas[i].pos + 1}/${lista.length} · ` : ''}${fechaCorta(r.fecha)} · ${horaCorta(r.fecha)}</span>
+      <span class="archivo-foco__fecha">${modo === 1 ? `#${capsulas[i].pos + 1}/${lista.length} · ` : ''}${fechaCorta(r.fecha)} · ${horaCorta(r.fecha)}</span>
       <span class="archivo-foco__lugar">${escapar(r.lugar)}</span>
       <span class="archivo-foco__datos">${conComa(r.km)} km${r.min ? ` · ${r.min} min` : ''}</span>`;   // v16: la respirabilidad ya está arriba de la foto
   }
@@ -210,12 +211,14 @@
     const tocada = !arrastre.movio && e.target.closest && e.target.closest('.capsula');
     arrastre = null;
     if (!tocada) return;
+    if (tocada.classList.contains('capsula--vacia')) return nuevoRecorrido();
     const i = +tocada.dataset.i;
     if (i === indiceFoco()) repetir(lista[i]);
     else { foco = capsulas[i].pos; velocidad = 0; }
   });
   onda.addEventListener('pointercancel', () => { arrastre = null; });
   onda.addEventListener('keydown', e => {
+    if (!lista.length) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nuevoRecorrido(); } return; }
     if (e.key === 'ArrowRight') foco = Math.round(foco) + 1;
     else if (e.key === 'ArrowLeft') foco = Math.round(foco) - 1;
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); repetir(lista[indiceFoco()]); }
@@ -242,6 +245,7 @@
     modo = 0;
     $$('#archivo-modos [data-modo]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.modo === 0)));
     armar();
+    if (!lista.length) { animando = false; return; }
     focoVisual = foco;
     if (!animando) { animando = true; ultimo = 0; requestAnimationFrame(cuadro); }
     $('#onda').focus({ preventScroll: true });
@@ -252,7 +256,8 @@
   /* ---------- 9. Las mismas fotos, en chico, en otras pantallas ---------- */
   // Abanico de fotos: inicio (tarjeta "Tu archivo"), comentario ("Sumá esta corrida") y guardado.
   globalThis.RespiraArchivo = {
-    abanico(cuantas = 5) {
+    abanico(cuantas = 5, { vacio = false } = {}) {
+      if (vacio && !todos().length) return `<span class="mini-foto mini-foto--vacia">${icono('mas')}</span>`;   // v21
       return todos().slice(-cuantas).map((r, i, a) => {
         const t = i - (a.length - 1) / 2;
         return `<span class="mini-foto${r.foto ? '' : ' foto-onda--postal'}" ${fondo(r)} style="--t:${t}">${contenidoTarjeta(r)}</span>`;

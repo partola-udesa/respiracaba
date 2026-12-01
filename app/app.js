@@ -1807,7 +1807,7 @@ alMostrar.guardado = (anterior => () => {
   $('#ver-archivo').textContent = c && c.foto ? 'Tu foto ya está en tu archivo · Ver' : 'Ver tu recorrido en tu archivo';
 })(alMostrar.guardado);
 // v18: 5 fotos (antes 9), porque la tarjeta ocupa media columna
-alMostrar.inicio = (anterior => () => { if (anterior) anterior(); $('#abanico-inicio').innerHTML = RespiraArchivo.abanico(5); })(alMostrar.inicio);
+alMostrar.inicio = (anterior => () => { if (anterior) anterior(); $('#abanico-inicio').innerHTML = RespiraArchivo.abanico(5, { vacio: true }); })(alMostrar.inicio);
 
 /* ---------- 16a. v18 · ¡TERMINASTE EL CHALLENGE! ----------
    Aparece al guardar la corrida de la última letra de la palabra (en lugar de "Recorrido guardado") o la de un dibujo.
