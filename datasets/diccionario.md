@@ -23,6 +23,8 @@ Qué contiene cada dataset de `datasets/`, qué significa cada columna, en qué 
 | `no2_estaciones_diario.csv` | Calidad del aire (control) | 2018-07 → 2026-08, diario | 3 estaciones | pendiente |
 | `era5_meteo_caba.csv` | Control: viento, temperatura, humedad | 2018-07 → 2026-08, diario | CABA | pendiente |
 | `comunas.zip` | Límite de CABA para recortar todos los datos | 2026 | 15 comunas | — |
+| `curvas-de-nivel.csv` | Subidas: pendiente de cada tramo | Actualizado 2026-11-25 | Curva cada 1 m | `app/datos/subidas.js` (no es CSV) |
+| — (se calcula con `app/datos/red.js`) | Prueba de la hipótesis: senderos contra el resto | — | Tramo de calle | `red_respirabilidad__prueba_hipotesis.csv` |
 
 ---
 
@@ -484,3 +486,23 @@ Qué contiene cada dataset de `datasets/`, qué significa cada columna, en qué 
 - La altura de un punto se interpola entre la curva más cercana y la más cercana de otra cota.
 - No es un modelo de 30 m: en una cuadra de 100 m, un error de 2 m de esos modelos inventaría pendientes de 2 a 4 %.
 
+---
+
+## Prueba de la hipótesis (procesado)
+
+| | |
+|---|---|
+| **Archivo** | `datasets_procesados/red_respirabilidad__prueba_hipotesis.csv` |
+| **Script** | `codigo/probar_hipotesis.py` (~1 minuto) |
+| **Entradas** | `app/datos/red.js` (índice por tramo), `datasets_procesados/osm_red_peatonal_caba__filtrado.csv` (tipo de vía y parques de OSM), `datasets_procesados/espacio_verde_publico__filtrado.csv` y `CIRCUITOS_RUNNER` de `app/datos.js` |
+| **Una fila por grupo** | senderos, resto, toda la red, y cada tipo de sendero por separado (sendas en parques, peatonales, costaneras, cerca de circuitos) |
+
+| Columna | Qué es |
+|---|---|
+| `grupo` | Conjunto de tramos |
+| `tramos`, `km` | Cuántos tramos y cuántos km tiene el grupo |
+| `indice` | Índice de respirabilidad promedio, ponderado por el largo de cada tramo (0–100, más alto = mejor) |
+| `vegetacion`, `aire`, `ruido_dia`, `transito` | Los cuatro componentes del índice, con la misma ponderación (`ruido_dia` alto = más silencio; `transito` alto = menos tránsito) |
+| `indice_sin_verde` | Promedio de aire, ruido de día y tránsito: controla que el resultado no venga solo de que los parques son verdes por definición |
+
+Sendero = senda (`footway`, `path`, `track`, sin veredas ni cruces) con su punto medio dentro de un parque, plaza o reserva; o calle peatonal (`pedestrian`); o costanera (nombre con "Costanera"); o tramo a 300 m o menos de un circuito de `CIRCUITOS_RUNNER`. Para saber el tipo de vía de cada tramo, el script vuelve a cortar la red con la misma regla que `construir_red_respirabilidad.py` y controla que coincida con `red.js` tramo por tramo.

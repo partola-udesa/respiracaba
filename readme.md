@@ -9,6 +9,7 @@ Los senderos y circuitos donde ya corren los runners de CABA van a presentar mej
 
 - **Senderos y circuitos:** sendas y caminos dentro de parques (OSM `footway`/`path` dentro de un parque), costaneras y calles peatonales (OSM `pedestrian`) y circuitos conocidos marcados a mano (Bosques de Palermo, Rosedal, Reserva Ecológica Costanera Sur, Parque Centenario, entre otros).
 - **Se confirma** si el índice promedio por km de los senderos supera al del resto de las calles; **se refuta** si es igual o menor.
+- **Resultado (1/12/2026): se confirma.** Senderos 51,7 contra 44,4 del resto (+7,3 puntos), en 14.192 tramos y 487 km de senderos. La diferencia sale del aire y del poco tránsito; en vegetación y silencio los senderos no ganan. Detalle y límites en `decisiones.md` (entrada del 1/12); script: `codigo/probar_hipotesis.py`; tabla: `datasets_procesados/red_respirabilidad__prueba_hipotesis.csv`.
 
 ## Recorte
 - **Dónde:** las 15 comunas de CABA. La unidad de análisis es el **tramo de calle** (red peatonal de OpenStreetMap): todos los datos se llevan a una ubicación geolocalizada, no por barrio ni por comuna.
@@ -24,7 +25,7 @@ Los senderos y circuitos donde ya corren los runners de CABA van a presentar mej
 - Malena Sciaroni Bouer
 
 ## Sitio
-🔗 _link a Vercel (completar)_
+🔗 https://respiracaba-app.vercel.app
 
 <!-- Captura de la app: agregar la imagen en entregas/entrega_N/ y enlazarla acá -->
 
@@ -46,6 +47,7 @@ El detalle de cada dataset (columnas, unidades y transformaciones) está en [`da
 | Pronóstico meteorológico por hora (en vivo, no se descarga) | Variable del usuario: clima a la hora de correr y viento a favor/en contra por tramo | Open-Meteo (licencia CC BY 4.0) | https://open-meteo.com/en/docs · consulta en `app/clima.js` | se consulta en vivo |
 | Meteorología ERA5 | Control climático (viento, temperatura, humedad) | ECMWF ERA5-Land vía Google Earth Engine | https://developers.google.com/earth-engine/datasets/catalog/ECMWF_ERA5_LAND_HOURLY · colección `ECMWF/ERA5_LAND/HOURLY` · script en `codigo/gee_era5_meteo_caba.js` | 2026-10-05 |
 | Comunas (límites) | Recorte de todos los datos al límite de CABA | GCBA – Buenos Aires Data | https://data.buenosaires.gob.ar/dataset/comunas | 2026-10-05 |
+| Curvas de nivel ("Elevación terreno") | Subidas: pendiente de cada tramo (4 % o más) | GCBA – Buenos Aires Data | https://data.buenosaires.gob.ar/dataset/elevacion-terreno | 2026-11-30 |
 
 \* Fecha del archivo descargado en la computadora del equipo. Para OpenStreetMap es la fecha de la consulta (el estado de la base OSM queda registrado dentro de cada JSON).
 
@@ -104,6 +106,10 @@ python codigo/colectivos_pasadas_por_tramo.py datasets_procesados datasets_proce
 # 4. Lo que usa la app (desde la carpeta del repo)
 python codigo/construir_red_respirabilidad.py     # → app/datos/red.js y app/datos/lugares.js (índice por tramo)
 python codigo/construir_capas_alergias_agua.py    # → app/datos/capas.js (polen por especie y cercanía al agua; necesita red.js)
+python codigo/construir_capa_subidas.py           # → app/datos/subidas.js (subidas por tramo con las curvas de nivel; necesita red.js)
+
+# 5. Prueba de la hipótesis (~1 minuto; necesita red.js)
+python codigo/probar_hipotesis.py                 # → datasets_procesados/red_respirabilidad__prueba_hipotesis.csv
 ```
 Las descargas de OpenStreetMap devuelven el estado actual de la base, que cambia con el tiempo: para obtener exactamente los mismos datos, usar los JSON del repositorio. El paso 3 necesita las salidas de `filtrar_colectivos_gtfs.py` y `filtrar_osm_red_peatonal.py` del paso 2.
 
@@ -114,7 +120,7 @@ Las descargas de OpenStreetMap devuelven el estado actual de la base, que cambia
 | Sistema gráfico | v6 "Estilo oscuro": variables en `app/estilos.css` (sección 1) — paleta oscura con un solo acento `#C8F169`, vidrio, 7 estilos de texto, espacios en múltiplos de 4 | Mapa protagonista, hojas que suben desde abajo y animaciones de dibujo de la ruta |
 | Tipografía | Figtree (300 a 700), de Google Fonts | Números grandes en peso 300; textos en 400–700 |
 | Íconos | Material Symbols, outlined peso 300 (Apache 2.0) + íconos de línea propios para las condiciones, dentro de `app/index.html` | Navegación y condiciones |
-| Mapa | Leaflet 1.9.4 + mapa base oscuro de CARTO con datos de OpenStreetMap (`app/mapa.js`) | Mapa a pantalla completa: las tres opciones tocables, el detalle del recorrido y la corrida |
+| Mapa | Leaflet 1.9.4 + teselas de OpenStreetMap, con los colores bajados por CSS (`app/mapa.js`) | Mapa a pantalla completa: las tres opciones tocables, el detalle del recorrido y la corrida |
 | Recorridos | Red peatonal con índice por tramo (`app/datos/red.js`) + capas de polen y agua (`app/datos/capas.js`) + algoritmo de Dijkstra (`app/red.js`) | Armar tres recorridos según las condiciones elegidas, evitando el polen de las especies a las que el runner es alérgico según el viento y la época |
 | Buscador | Datasets (`app/datos/lugares.js`), esquinas de la red y geocodificador de OpenStreetMap (Photon / Nominatim) | Partida y llegada en cualquier lugar de CABA |
 | Clima | API de pronóstico de Open-Meteo (`app/clima.js`) | Clima hora por hora y viento a favor o en contra por tramo |
@@ -146,7 +152,7 @@ Todo está anotado en `app/config.js`. Plantilla de variables: `.env.example` (e
 | Servicio | Para qué | ¿Clave? | Dónde se configura |
 |---|---|---|---|
 | Open-Meteo | Pronóstico por hora: viento (dirección y velocidad), temperatura, lluvia, UV | **No.** Gratis para uso no comercial (CC BY 4.0, se cita en la app) | `CONFIG.climaURL` en `app/config.js` |
-| CARTO | Mapa base oscuro | No (con atribución) | `CONFIG.teselas` |
+| OpenStreetMap (teselas) | Mapa base | No (con atribución; abierta como archivo usa OpenStreetMap France) | `CONFIG.teselas` |
 | Photon / Nominatim (OSM) | Buscar direcciones | No (uso moderado) | `app/buscador.js` |
 | Groq | IA (modelos gpt-oss) | **Sí:** `GROQ_API_KEY` | Vercel → Settings → Environment Variables (nunca en `app/`, salvo `app/api/`) |
 
@@ -155,7 +161,7 @@ Buscar `[API IA]` en `app/`. Los prompts están en `app/api/ia.js` y documentado
 
 | Dónde | Qué hace | Estado |
 |---|---|---|
-| "Definí tu recorrido" → "Contalo con tus palabras" | Texto libre → partida, llegada, km, horario y condiciones (tarea `busqueda`). La app busca los lugares y completa el formulario; el runner revisa. | Funciona |
+| "Definí tu recorrido" → "Contalo con tus palabras" | Texto libre → partida, llegada, km, horario y condiciones (tarea `busqueda`). | Fuera de la interfaz desde la v13 (se volvió al formulario de Figma); la función sigue en el servidor |
 | "Tus recorridos ideales" y detalle | Explicación de los 3 recorridos según las preferencias y la regla de terreno del nivel (tarea `recorridos`). El orden y el recomendado los fija siempre el algoritmo. | Funciona |
 | Perfil → "Tu nivel" | Con cinco preguntas (frecuencia, aguante, antigüedad, otra actividad física y por dónde corre; cada una admite "No sé") estima el nivel del runner de 1 a 10 (tarea `nivel`). La app lo pasa a principiante / intermedio / avanzado, que define el terreno, la distancia y el ritmo. | Hecho; falta probarlo con la clave en Vercel |
 | Detalle → "Preguntale a RESPIRA" | Chat sobre el recorrido elegido, comparando con los otros dos (tarea `chat`) | Funciona |
@@ -178,4 +184,4 @@ Si la IA no responde (sin clave, sin conexión o demasiadas consultas), la app s
 | `prompts/` | Prompts del LLM, versionados (`prompts_v1.md`, `_v2`…) |
 | `diseno/` | Referencias (`referencias/`) y prototipos (`prototipos/`, una carpeta por versión) |
 | `entregas/` | Estado del proyecto en cada entrega (`entrega_N/`: capturas de la app y link al sitio) |
-| `app/` | Solo lo que se publica en Vercel: la página (`index.html`), los estilos (`estilos.css`), el comportamiento (`app.js`), la rueda y la balanza (`selectores.js`), las condiciones y su dataset (`datos.js`), el armado de recorridos (`red.js`), el buscador de lugares (`buscador.js`), el mapa (`mapa.js`), `clima.js` (pronóstico), `ia.js` (cliente de la IA), `api/ia.js` (función que llama a Groq) `config.js` (servicios y claves) y `datos/` (red de calles con índice por tramo y lugares, de `codigo/construir_red_respirabilidad.py`; polen y agua por tramo, de `codigo/construir_capas_alergias_agua.py`; subidas por tramo, de `codigo/construir_capa_subidas.py`) |
+| `app/` | Solo lo que se publica en Vercel: la página (`index.html`), los estilos (`estilos.css`), el comportamiento (`app.js`), la rueda y la balanza (`selectores.js`), las condiciones y su dataset (`datos.js`), el armado de recorridos (`red.js`), el buscador de lugares (`buscador.js`), el mapa (`mapa.js`), `clima.js` (pronóstico), `racional.js` (la sección "Racional" del menú, con sus capturas en `datos/racional/`), `ia.js` (cliente de la IA), `api/ia.js` (función que llama a Groq) `config.js` (servicios y claves) y `datos/` (red de calles con índice por tramo y lugares, de `codigo/construir_red_respirabilidad.py`; polen y agua por tramo, de `codigo/construir_capas_alergias_agua.py`; subidas por tramo, de `codigo/construir_capa_subidas.py`) |

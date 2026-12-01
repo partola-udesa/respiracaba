@@ -9,6 +9,14 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Alternativa descartada:** …
 -->
 
+## 2026-12-01 — v22: el racional en la app y la hipótesis, probada
+- **Qué (racional):** sección "Racional · Nuestro recorrido", solo desde el menú (pedido de la cátedra). Sale del frame "Racional" de Figma, revisado dato por dato contra este registro, los readmes de cada versión y el código. Siete "km" (la salida, la hipótesis, los datos, el algoritmo, el usuario, el diseño y la IA), las 22 versiones en tres tramos, siete cambios de pantalla con capturas reales y la meta.
+- **Qué se corrigió del Figma:** "18 versiones" → 22; "67.962 calles" → tramos; la balanza se achicó en la v4 (no en la v11); edad, altura y peso salieron en la v16 (29/11, no el 16/11); prompts versionados de v1 a v5 (no v4); "La IA completa el formulario" ya no está en la app (salió en la v13); "Corré acompañado" salió por la devolución docente (enfocarse en correr y en los datos). Los sistemas gráficos se nombran por la versión del prototipo (v3, v4, v5, v11) y no por la del sistema (v5, v6, v7), para no mezclar numeraciones. Se agregaron las curvas de nivel y Open-Meteo a las capas de datos.
+- **Qué se sacó por no poder verificarlo en el repo:** la comparación con apps de Londres, "en Buenos Aires no había nada parecido", la fecha de largada (5 de agosto) y los 118 días, y los motivos de algunos cambios atribuidos a devoluciones sin registro. Se sacaron también los códigos (VIV-C, ALQ-74, λ 3…) y la metáfora "calle respirable = bajada", que se confunde con las subidas reales.
+- **Qué (hipótesis):** `codigo/probar_hipotesis.py` marca como sendero las sendas dentro de parques y plazas, las peatonales, las costaneras y los tramos a 300 m de los 12 circuitos de `CIRCUITOS_RUNNER` (14.192 tramos, 487 km, 12 % de la red) y compara el índice promedio por km. **Se confirma:** senderos 51,7 contra 44,4 del resto (+7,3). La diferencia sale del aire (+18,7) y del poco tránsito (+16,7); en vegetación (−1,8) y silencio (−4,2) los senderos no ganan. Sin la vegetación, 56,2 contra 45,8.
+- **Cómo leerlo:** el tránsito gana en parte por definición (una senda de parque no tiene autos); la vegetación mide árboles de vereda y plazas cercanas, no los árboles de adentro de los parques; el Mapa de Ruido modela la calzada y las sendas sin dato toman la mediana de su tipo de vía. No es una afirmación sobre la salud ni sobre el aire cuadra por cuadra (el NO2 es un píxel de ~1 km).
+- **Alternativa descartada:** dejar el resultado "por correr", como estaba en Figma: los datos para probarla ya estaban en el repo.
+
 ## 2026-11-30 — v21 en app/: archivo vacío con "+" y circulares largos sin cuelgue
 - **Qué (archivo):** "Tus recorridas" ya no se completa con 12 recorridos de ejemplo. Sin recorridas, muestra la cápsula de la primera por completar, con un "+" que lleva a armar un recorrido (también en la tarjeta del inicio).
 - **Por qué (archivo):** los ejemplos parecían salidas del runner; el archivo tiene que empezar vacío, como el challenge (v19).
@@ -45,11 +53,23 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Alternativa descartada:** pendientes con modelos de 30 m (SRTM, Copernicus, MDE-Ar), por su error en una cuadra; "Tus recorridas" como fichero de tarjetas apiladas (se probó y se volvió al gráfico de fotos); un gráfico de nivel tipo regla con brillo (se cambió por una línea que se eleva en el nivel).
 - **Detalle:** readmes de `diseno/prototipos/prototipo_funcional_v16/` y `_v17/`.
 
+## 2026-11-03 a 2026-11-24 — v9 a v15 (registro tardío, 1/12)
+Estas versiones están en sus readmes (`diseno/prototipos/prototipo_funcional_vN/`) pero no tenían entrada acá.
+- **v9 (3/11):** el porcentaje va siempre con una barra y la palabra "respirabilidad"; terminar y guardar un recorrido suenan y se iluminan (`celebracion.js`).
+- **v10 (16/11):** sale "Cerca del agua" (no es algo que el runner pueda accionar). Los recorridos se arman solo dentro del contorno real de CABA (las 15 comunas unidas), no de un rectángulo, y fuera avisa "Zona no disponible".
+- **v11 (16/11):** sistema visual final del frame "RESPIRA FINAL?" (crema `#F7F5EE`, lima `#C8F169`) con una tinta `#3F6E0F` para textos e íconos, porque el lima no se lee sobre crema. El objetivo del perfil marca condiciones y decide el recomendado (`PERFIL_A_FILTROS`). Nace el Respira challenge, fijo en Primera Junta. Las lecturas ("Muy verde", "Tranquilo") salen de una regla fija (≥ 66 / ≥ 40), no de la IA.
+- **v12 (17/11):** "Tu archivo": cada recorrido deja una foto en una onda 3D; la altura de la foto es su respirabilidad comparada con la calle promedio de CABA.
+- **v15 (24/11):** menú sobre la curva de una pista; "Tu archivo" pasa a "Tus recorridas", un gráfico con pestañas "Tus corridas" y "Tu ranking".
+
 ## 2026-11-24 — v14: mapa sin servidor y "Marcá en el mapa"
 - **Qué (mapa):** abriendo la app como archivo (bajada de GitHub), OpenStreetMap bloqueaba todas las teselas porque el navegador no manda `Referer`. La app detecta `file://` y pide las teselas al servidor de OpenStreetMap France (mismo mapa, no pide Referer); servida por web usa el servidor oficial. Se descartó volver a Esri para ese caso: el equipo quiere el mapa de OSM en todas las pantallas.
 - **Qué (pin):** en "Definí tu recorrido" la partida y la llegada se pueden marcar moviendo el mapa debajo de un pin fijo. El nombre sale de los datasets (espacio verde más cercano) o de la red de calles (esquina), sin servicios externos. Fuera de CABA no se puede elegir.
 - **Por qué:** una persona del equipo no veía el mapa abriendo el prototipo desde GitHub; y escribir una dirección no sirve cuando no se sabe la altura exacta.
 - **Alternativa descartada:** geocodificación inversa con Nominatim para nombrar el punto (pide Referer igual que OSM y tiene límite de 1 pedido por segundo).
+
+## 2026-11-24 — v13: la búsqueda en texto libre sale de la pantalla (registro tardío, 1/12)
+- **Qué:** al seguir el frame 06 de Figma, "Definí tu recorrido" quedó solo con el formulario: salen "Contalo con tus palabras" / "Contanos tu salida". La tarea `busqueda` sigue en el servidor (`app/api/ia.js`), pero ninguna pantalla la usa.
+- **Consecuencia:** desde la v13 la IA no completa el formulario. El readme y `prompts/prompts_v5.md` lo decían como si siguiera andando; se corrigieron.
 
 ## 2026-11-24 — v13: pantallas de "RESPIRA FINAL?", mapa de OpenStreetMap y challenge en toda la Ciudad
 - **Qué (mapa):** el mapa base pasa a las teselas oficiales de OpenStreetMap (API de teselas, sin clave), con los colores bajados por CSS para que combine con la paleta y la ruta lima se lea.
@@ -57,6 +77,10 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Qué (challenge):** las letras se buscan en toda la Ciudad (o cerca del runner, o alrededor de un lugar). El algoritmo prueba cientos de lugares, arma cada trazo por un corredor alrededor de la línea ideal y elige el que mejor dibuja la letra; entre los que se leen igual de bien, el de mejor puntaje en las condiciones. Cada letra se ve derecha sobre el mapa real (el mapa se gira).
 - **Por qué:** pedido del equipo de implementar el frame final tal cual, extender el challenge a toda la Ciudad (antes fijo en Caballito) y usar un mapa más prolijo.
 - **Alternativa descartada:** mantener la letra sobre una trama de calles dibujada (no mostraba dónde se corre) y fijar un solo barrio con grilla regular (dejaba afuera al resto de la Ciudad).
+
+## 2026-11-02 — Sistema gráfico v7 "Vidrio claro" (registro tardío, 1/12)
+- **Qué:** en el prototipo v5 la app pasa del estilo oscuro a un fondo claro neblinoso (`#E7ECE6` → `#D5DDD6`) con superficies de vidrio y acento verde bosque `#1F3B2D`; el lima queda fuera. La v6 lo mantiene con la IA y el mapa funcionando. En la v11 se reemplaza por el sistema final (crema y lima).
+- **Detalle:** readmes de `diseno/prototipos/prototipo_funcional_v5/` y `_v6/`. El motivo del cambio no quedó escrito en ese momento.
 
 ## 2026-11-03 — Cierre de la IA: búsqueda en texto libre, chat y aprendizaje
 - **Qué:** la IA queda en cuatro lugares: completar el formulario desde texto libre (`busqueda`), interpretar los 3 recorridos (`recorridos`), el chat "Preguntale a RESPIRA" en el detalle (`chat`) y el aprendizaje de "Tu experiencia", que no llama a la IA pero le pasa el historial. Prompts en `prompts/prompts_v4.md`.
@@ -146,6 +170,11 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Por qué:** la unidad del proyecto es el tramo de calle; un valor por comuna no se puede asignar a cada calle. Se queda el píxel si toca CABA aunque sea en parte, para que las calles del borde también tengan valor.
 - **Límite del dato:** el satélite mide en manchas de ~3,5 × 5,5 km; la grilla de 1,1 km es un remuestreo. En la app se presenta como **"NO2 de la zona"**, no de la cuadra. La diferencia entre cuadras de una misma zona la marcan presión vial, ruido y arbolado.
 - **Alternativas descartadas:** (1) modelar el NO2 por cuadra a partir del tránsito: el tránsito contaría dos veces en el índice y los senderos en parques saldrían mejor por construcción, sesgando la hipótesis; (2) modelo global de NO2 a 50 m (Larkin et al., 2023): solo llega a 2019, las estimaciones no están publicadas para descargar y tiene pocos medidores en Sudamérica; (3) productos globales descargables (≈ 10 km): más gruesos que el satélite. Pendiente opcional: pedir al INQUIMAE (campaña de tubos pasivos 2018) o al CIMA-UBA (proyecto 2025–2026) mediciones a nivel de calle para validar.
+
+## 2026-10-27 — Cambio de usuario: de vivienda a runners (registro tardío, 1/12)
+- **Qué:** RESPIRA deja de comparar comunas para comprar vivienda y pasa a recomendar recorridos a runners. La unidad pasa de la comuna al tramo de calle; se borran los procesados por comuna (ver la entrada "Limpieza" de este día) y la hipótesis pasa a ser sobre senderos contra el resto de las calles.
+- **Por qué:** un runner decide cuadra por cuadra, y los mismos datos (aire, verde, ruido, tránsito) se pueden llevar a la calle. Para vivienda, la mayoría de los datos estaba por comuna y el único dataset de alquiler tenía el 74 % de los precios vacíos.
+- **Nota:** antes no había entrada propia; el cambio solo aparecía mencionado en la limpieza del 27/10.
 
 ## 2026-10-27 — Espacios verdes públicos (GCBA): filtrado
 - **Qué:** `espacio_verde_publico__filtrado.csv` (script `codigo/filtrar_espacio_verde_publico.py`) deja 2.127 de 2.176 espacios. Salen los patios de juegos (27: chicos y con piso duro), el Barrio Municipal Soldati (complejo de viviendas, no espacio verde) y 21 polígonos de menos de 10 m² (restos de dibujo que harían creer que una cuadra bordea un espacio verde).
@@ -300,7 +329,10 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Por qué:** Hay series de precio por comuna y por ambientes (IDECBA), pero no hay datos de demanda.
 
 ## Pendientes
-- [ ] Conseguir Ruido, Flujo vehicular, polígonos de Espacios verdes, precios de alquiler, población por comuna y límites de comunas.
-- [ ] Unificar unidad geográfica de precios: AX03 está por barrio y AX08 por comuna.
-- [ ] Decidir cómo filtrar los valores raros de NO2.
-- [ ] Subir los scripts de Google Earth Engine a `codigo/`.
+- [ ] Fuente médica para la época de polen de plátano, fresno y ligustro (hoy es una decisión de diseño).
+- [ ] Tránsito según la hora de la salida: el dataset de colectivos ya tiene franjas; usarlo implica volver a generar la red.
+- [ ] Validar el NO2 satelital con mediciones a nivel de calle (INQUIMAE, CIMA-UBA).
+- [ ] Probar la hipótesis con recorridos reales de runners (hoy, con la red y la lista de circuitos del equipo).
+- [x] ~~Subir los scripts de Google Earth Engine a `codigo/`~~ (están: `codigo/gee_*.js`).
+- Sin efecto desde el cambio a runners (27/10): conseguir precios de alquiler y población por comuna, unificar la unidad geográfica de precios (AX03 / AX08). Ruido, espacios verdes y límites de comunas ya están en `datasets/`.
+- [ ] Decidir cómo filtrar los valores raros de NO2 del archivo por estación (la app usa la grilla, no ese archivo).

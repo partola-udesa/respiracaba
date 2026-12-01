@@ -28,6 +28,7 @@ CONTEXTO: ${JSON con el recorrido elegido, los otros dos, clima, preferencias y 
 ## 2. Texto libre → formulario (`tarea: "busqueda"`)
 
 - **Pantalla:** "Definí tu recorrido" → "Contalo con tus palabras". `temperature` 0 · `max_tokens` 1000 · JSON (el servidor lo limpia con `limpiarFiltros`).
+- **Estado (1/12/2026):** desde la v13 ninguna pantalla la usa (se volvió al formulario del frame de Figma). El prompt queda en el servidor.
 
 ```
 Convertí el pedido de un runner de la Ciudad de Buenos Aires en filtros para buscar un recorrido. Respondé solo con un objeto JSON con estas claves:
