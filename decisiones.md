@@ -9,6 +9,11 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Alternativa descartada:** …
 -->
 
+## 2026-11-30 — v20 en app/: el dictado ya no inventa texto en el silencio
+- **Qué:** Whisper pasa de `whisper-large-v3-turbo` a `whisper-large-v3`, con `temperature 0` y respuesta detallada: el servidor descarta los fragmentos que el modelo marca como "sin voz" (no_speech_prob > 0,5) y frases típicas inventadas ("Gracias.", "Subtítulos…") cuando el audio es dudoso. El celular mide el volumen mientras graba y, si no captó voz, no manda el audio y avisa.
+- **Por qué:** con silencio o ruido Whisper devolvía "Gracias." u otro texto que el runner nunca dijo. El turbo no indica cuándo un fragmento no tiene voz; el completo sí.
+- **Alternativa descartada:** quedarse con el turbo y filtrar solo por frases: no detecta lo inventado que no está en la lista.
+
 ## 2026-11-30 — v19 en app/: el challenge arranca vacío
 - **Qué:** sin palabra elegida, el challenge ya no arranca con "LOVE" ni calcula sus letras: el campo "TU PALABRA" queda para completar y el botón dice "Escribí tu palabra para empezar". El "LOVE" de ejemplo guardado sin letras hechas se toma como "todavía no eligió".
 - **Por qué:** los ejemplos parecían recorridos del runner; el challenge tiene que empezar con su propia palabra.
