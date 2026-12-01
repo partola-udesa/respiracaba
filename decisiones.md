@@ -9,7 +9,7 @@ Qué probamos, qué descartamos y por qué. La entrada más nueva va arriba.
 - **Alternativa descartada:** …
 -->
 
-## 2026-12-01 — v22: el racional en la app y la hipótesis, probada
+## 2026-12-01 — v22 en app/: el racional en la app y la hipótesis, probada
 - **Qué (racional):** sección "Racional · Nuestro recorrido", solo desde el menú (pedido de la cátedra). Sale del frame "Racional" de Figma, revisado dato por dato contra este registro, los readmes de cada versión y el código. Siete "km" (la salida, la hipótesis, los datos, el algoritmo, el usuario, el diseño y la IA), las 22 versiones en tres tramos, siete cambios de pantalla con capturas reales y la meta.
 - **Qué se corrigió del Figma:** "18 versiones" → 22; "67.962 calles" → tramos; la balanza se achicó en la v4 (no en la v11); edad, altura y peso salieron en la v16 (29/11, no el 16/11); prompts versionados de v1 a v5 (no v4); "La IA completa el formulario" ya no está en la app (salió en la v13); "Corré acompañado" salió por la devolución docente (enfocarse en correr y en los datos). Los sistemas gráficos se nombran por la versión del prototipo (v3, v4, v5, v11) y no por la del sistema (v5, v6, v7), para no mezclar numeraciones. Se agregaron las curvas de nivel y Open-Meteo a las capas de datos.
 - **Qué se sacó por no poder verificarlo en el repo:** la comparación con apps de Londres, "en Buenos Aires no había nada parecido", la fecha de largada (5 de agosto) y los 118 días, y los motivos de algunos cambios atribuidos a devoluciones sin registro. Se sacaron también los códigos (VIV-C, ALQ-74, λ 3…) y la metáfora "calle respirable = bajada", que se confunde con las subidas reales.

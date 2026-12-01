@@ -612,6 +612,12 @@
   </div>
 </section>
 
+<!-- v22 · Racional: "Nuestro recorrido". Solo se entra desde el menú. El contenido lo arma racional.js. -->
+<section class="pantalla pantalla--racional" id="racional" data-encabezado hidden>
+  <div class="contenido contenido--racional" id="racional-contenido" aria-live="polite"></div>
+  <div class="pie"><button class="boton" id="racional-siguiente" data-enter>Empezar el recorrido</button></div>
+</section>
+
 <!-- v15 · Menú: se abre desde el botón ☰ del encabezado. La app queda desenfocada detrás y las opciones
      se acomodan sobre una curva, como una pista; la píldora oscura marca dónde estás. -->
 <div class="menu" id="menu" hidden>
@@ -629,6 +635,7 @@
       <button class="menu__item" type="button" data-menu-ir="definir"><span class="menu__textos"><span class="menu__titulo">Armá tu recorrido</span></span><span class="menu__icono"><svg class="icono"><use href="#i-ruta"/></svg></span></button>
       <button class="menu__item" type="button" data-menu-ir="archivo"><span class="menu__textos"><span class="menu__titulo">Tus recorridas</span></span><span class="menu__icono"><svg class="icono"><use href="#i-camara"/></svg></span></button>
       <button class="menu__item" type="button" data-menu-ir="challenge"><span class="menu__textos"><span class="menu__titulo">Respira challenge</span><span class="menu__dato" id="menu-dato-challenge">Una letra por día</span></span><span class="menu__icono"><svg class="icono"><use href="#i-letra"/></svg></span></button>
+      <button class="menu__item" type="button" data-menu-ir="racional"><span class="menu__textos"><span class="menu__titulo">Racional</span><span class="menu__dato">Nuestro recorrido</span></span><span class="menu__icono"><svg class="icono"><use href="#i-info"/></svg></span></button>
     </div>
     <div class="menu__semana" id="menu-semana"></div>
   </nav>
@@ -648,5 +655,6 @@
 <script src="celebracion.js"></script>
 <script src="app.js"></script>
 <script src="archivo.js"></script>
+<script src="racional.js"></script>
 </body>
 </html>

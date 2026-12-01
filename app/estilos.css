@@ -1107,3 +1107,197 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--texto-1);
 .menu__numeros span { display: flex; flex-direction: column; }
 .menu__numeros b { font-size: 26px; font-weight: 300; letter-spacing: -0.02em; color: var(--acento); font-variant-numeric: tabular-nums; }
 .menu__vacio { margin: 0; font-size: 15px; }
+
+/* ---------- v22 · RACIONAL ("Nuestro recorrido") ----------
+   Mismas piezas que el resto de la app: crema, lima para lo que se toca, tinta para leer y superficie oscura
+   para la portada. Un solo tamaño de cuerpo (15 px) y bloques separados por aire, sin cajas de más. */
+.contenido--racional { gap: var(--e16); padding-bottom: var(--e32); }
+.rac-entra { animation: entrar .36s var(--curva); }
+.rac-entra--atras { animation: entrar-atras .36s var(--curva); }
+.rac-progreso { display: flex; gap: 4px; }
+.rac-progreso i { flex: 1; height: 4px; border-radius: 2px; background: var(--pista); }
+.rac-progreso i.hecho { background: var(--acento-borde); }
+.rac-rotulo { margin: 0; display: flex; align-items: center; gap: var(--e8); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--texto-1); }
+.rac-rotulo b { padding: 3px 9px; border-radius: 6px; background: var(--marca-texto); color: var(--acento); letter-spacing: .08em; }
+.rac-bajada { margin: 0; font-size: 15px; line-height: 1.5; color: var(--texto-2); }
+.rac-bloque { display: flex; flex-direction: column; gap: var(--e8); margin-top: var(--e8); }
+.rac-subtitulo { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--acento-tinta); }
+.rac-pie, .rac-nota { margin: 0; font-size: 13px; line-height: 1.45; color: var(--texto-3); }
+.rac-nota { padding-left: var(--e12); border-left: 2px solid var(--acento-borde); color: var(--texto-2); }
+.rac-sello { align-self: flex-start; padding: 3px 9px; border-radius: var(--radio-boton); background: rgba(16,32,15,.06); border: 1px solid var(--vidrio-borde); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-2); }
+.rac-sello--claro { background: rgba(244,247,241,.1); border-color: rgba(244,247,241,.2); color: rgba(244,247,241,.75); }
+
+/* Portada: superficie oscura, la ruta se dibuja de la largada a la meta */
+.pantalla--racional.racional--portada { background: var(--pie-oscuro); }
+.racional--portada .contenido { color: var(--oscuro-texto); }
+.pantalla--racional.racional--portada .header .header__marca { color: var(--oscuro-texto); }
+.pantalla--racional.racional--portada[data-encabezado]::before { background: linear-gradient(to bottom, var(--pie-oscuro) 62%, rgba(13,20,16,0)); }
+.racional--portada .contenido { justify-content: center; }
+.racional--portada .pie { background: linear-gradient(to top, var(--pie-oscuro) 60%, rgba(13,20,16,0)); }
+.rac-portada { position: relative; height: 300px; margin: var(--e32) auto var(--e16); width: 100%; max-width: 320px; }
+.rac-portada__ruta { width: 100%; height: 100%; overflow: visible; }
+.rac-portada__ruta path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rac-portada__sombra { stroke: rgba(200,241,105,.14); stroke-width: 14; }
+.rac-portada__linea { stroke: var(--acento); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; animation: rac-trazo 2.2s .2s var(--curva) forwards; filter: drop-shadow(0 0 6px rgba(200,241,105,.6)); }
+.rac-portada__punto { fill: var(--oscuro-texto); }
+.rac-portada__bandera { fill: var(--acento) !important; stroke: none; opacity: 0; animation: aparecer .4s 2.2s both; }
+@keyframes rac-trazo { to { stroke-dashoffset: 0; } }
+.rac-portada__largada, .rac-portada__meta { position: absolute; font-size: 12px; font-weight: 600; color: var(--acento); }
+.rac-portada__largada { left: 0; bottom: -14px; }
+.rac-portada__meta { right: 0; top: -30px; }
+.rac-portada__titulo { font-size: 36px; color: var(--oscuro-texto); }
+.rac-bajada--clara { color: rgba(244,247,241,.78); }
+.rac-portada__datos { margin: 0; font-size: 14px; font-weight: 600; color: var(--oscuro-texto); font-variant-numeric: tabular-nums; }
+
+/* Mapa del recorrido: una pista vertical con un hito por tramo */
+.rac-mapa { list-style: none; margin: var(--e8) 0 0; padding: 0; position: relative; }
+.rac-mapa::before { content: ""; position: absolute; left: 21px; top: 22px; bottom: 22px; width: 4px; border-radius: 2px; background: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave); }
+.rac-mapa li { position: relative; }
+.rac-mapa button { width: 100%; min-height: 60px; display: flex; align-items: center; gap: var(--e16); padding: var(--e8) 0; text-align: left; }
+.rac-mapa__marca { position: relative; z-index: 1; flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--acento); border: 3px solid var(--fondo); color: var(--acento-texto); font-size: 17px; font-weight: 700; }
+.rac-mapa__marca .icono { width: 22px; height: 22px; }
+.rac-mapa--extra .rac-mapa__marca { background: var(--oscuro); color: var(--acento); font-size: 15px; }
+.rac-mapa--meta .rac-mapa__marca { background: var(--marca-texto); color: var(--acento); }
+.rac-mapa__textos { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rac-mapa__textos b { font-size: 17px; }
+.rac-mapa__textos span { font-size: 13px; color: var(--texto-2); }
+.rac-mapa button > .icono { width: 18px; height: 18px; color: var(--texto-3); }
+
+/* Línea de tiempo, criterio y resultado */
+.rac-linea { list-style: none; margin: var(--e8) 0 0; padding: 0 0 0 var(--e20); border-left: 2px solid var(--acento-borde); display: flex; flex-direction: column; gap: var(--e16); }
+.rac-linea li { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.rac-linea li::before { content: ""; position: absolute; left: calc(var(--e20) * -1 - 7px); top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--acento); border: 2px solid var(--acento-tinta); }
+.rac-linea__fecha { font-size: 12px; font-weight: 700; color: var(--acento-tinta); text-transform: uppercase; letter-spacing: .06em; }
+.rac-linea b { font-size: 18px; }
+.rac-linea p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--texto-2); }
+.rac-criterio { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e8); }
+.rac-criterio div { display: flex; flex-direction: column; gap: 2px; padding: var(--e12) var(--e16); border-radius: var(--radio-m); background: var(--capa); border: 1px solid var(--vidrio-borde); }
+.rac-criterio span { font-size: 12px; color: var(--texto-3); }
+.rac-criterio b { font-size: 15px; }
+.rac-resultado { display: flex; flex-direction: column; gap: var(--e8); padding: var(--e20); border-radius: var(--radio-tarjeta); background: var(--acento); color: var(--acento-texto); }
+.rac-resultado .rac-sello { background: rgba(16,32,15,.08); border-color: rgba(16,32,15,.14); color: var(--acento-texto); }
+.rac-resultado__veredicto { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+.rac-resultado__cifras { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: var(--e12); }
+.rac-resultado__cifras div { display: flex; flex-direction: column; }
+.rac-resultado__cifras b { font-size: 40px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+.rac-resultado__cifras span { font-size: 13px; color: var(--acento-texto-2); }
+.rac-resultado__cifras div:last-child { align-items: flex-end; opacity: .6; }
+.rac-resultado__vs { padding: 4px 10px; border-radius: var(--radio-boton); background: var(--acento-texto); color: var(--acento); font-size: 14px; font-weight: 700; margin-bottom: 18px; }
+.rac-resultado__nota { margin: 0; font-size: 13px; color: var(--acento-texto-2); }
+
+/* Barras senderos / resto */
+.rac-leyenda { display: flex; gap: var(--e16); font-size: 12px; color: var(--texto-2); }
+.rac-leyenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.rac-leyenda__a::before { background: var(--acento-tinta); } .rac-leyenda__b::before { background: rgba(16,32,15,.22); }
+.rac-barra { display: grid; gap: 4px; }
+.rac-barra__nombre { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+.rac-barra__nombre b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.rac-barra__nombre b.gana { color: var(--acento-tinta); } .rac-barra__nombre b.pierde { color: var(--texto-3); }
+.rac-barra__riel { height: 8px; border-radius: 4px; background: var(--pista); overflow: hidden; }
+.rac-barra__riel i { display: block; height: 100%; border-radius: inherit; }
+.rac-barra__riel i.a { background: var(--acento-tinta); } .rac-barra__riel i.b { background: rgba(16,32,15,.22); }
+
+/* "Lo que no se ve": desplegable */
+.rac-mas { border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+.rac-mas summary { list-style: none; min-height: var(--tactil); display: flex; align-items: center; justify-content: space-between; gap: var(--e12); cursor: pointer; font-size: 15px; font-weight: 700; }
+.rac-mas summary::-webkit-details-marker { display: none; }
+.rac-mas__signo { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--acento); position: relative; }
+.rac-mas__signo::before, .rac-mas__signo::after { content: ""; position: absolute; left: 8px; right: 8px; top: 13px; height: 2px; border-radius: 1px; background: var(--acento-texto); transition: transform .25s var(--curva); }
+.rac-mas__signo::after { transform: rotate(90deg); }
+details[open] > summary .rac-mas__signo::after { transform: rotate(0); }
+.rac-mas p { margin: 0 0 var(--e12); font-size: 14px; line-height: 1.45; color: var(--texto-2); }
+.rac-mas p b { display: block; color: var(--texto-1); font-size: 15px; margin-bottom: 2px; }
+
+/* Descartes: lo que no tomamos, con su porqué */
+.rac-descartes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e12); }
+.rac-descartes li { display: flex; gap: var(--e12); align-items: flex-start; }
+.rac-descartes .icono { flex: none; width: 18px; height: 18px; margin-top: 1px; padding: 2px; border-radius: 50%; background: rgba(16,32,15,.07); color: var(--texto-2); }
+.rac-descartes div { display: flex; flex-direction: column; gap: 1px; }
+.rac-descartes b { font-size: 15px; }
+.rac-descartes span { font-size: 14px; line-height: 1.4; color: var(--texto-2); }
+
+/* Datos: cifras y capas */
+.rac-cifras .dato b { font-size: 24px; }
+.rac-capas { list-style: none; margin: 0; padding: 0; }
+.rac-capas li { display: flex; justify-content: space-between; gap: var(--e12); padding: var(--e12) 0; border-bottom: 1px solid var(--linea); }
+.rac-capas li > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rac-capas b { font-size: 15px; }
+.rac-capas span { font-size: 13px; color: var(--texto-2); }
+.rac-capas__dato { align-items: flex-end; text-align: right; flex: none; max-width: 46%; }
+.rac-capas__dato em { font-style: normal; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: var(--radio-boton); background: var(--acento-suave); color: var(--acento-tinta); white-space: nowrap; }
+
+/* Algoritmo: la fórmula en superficie oscura y los pasos numerados */
+.rac-formula { display: flex; flex-direction: column; gap: var(--e12); padding: var(--e20); border-radius: var(--radio-tarjeta); background: var(--oscuro); color: var(--oscuro-texto); }
+.rac-formula__suma { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rac-formula__suma span { padding: 6px 10px; border-radius: var(--radio-boton); background: rgba(200,241,105,.14); color: var(--acento); font-size: 14px; font-weight: 600; }
+.rac-formula__suma i { font-style: normal; color: rgba(244,247,241,.5); }
+.rac-formula__div { font-size: 28px; font-weight: 300; color: var(--acento); border-top: 1px solid rgba(244,247,241,.2); padding-top: var(--e8); }
+.rac-formula p { margin: 0; font-size: 13px; color: rgba(244,247,241,.7); }
+.rac-pasos, .rac-porque { list-style: none; margin: 0; padding: 0; counter-reset: paso; display: flex; flex-direction: column; gap: var(--e12); }
+.rac-pasos li { counter-increment: paso; display: grid; grid-template-columns: 28px 1fr; column-gap: var(--e12); row-gap: 2px; }
+.rac-pasos li::before { content: counter(paso); grid-row: span 2; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--acento); font-size: 13px; font-weight: 700; color: var(--acento-texto); }
+.rac-pasos b, .rac-porque b { font-size: 15px; }
+.rac-pasos span, .rac-porque span { font-size: 14px; line-height: 1.45; color: var(--texto-2); }
+
+/* Usuario: objetivos y aprendizaje */
+.rac-objetivos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e8); }
+.rac-objetivos div { display: flex; flex-direction: column; gap: 2px; padding: var(--e12); border-radius: var(--radio-m); background: var(--capa); border: 1px solid var(--vidrio-borde); }
+.rac-objetivos b { font-size: 15px; }
+.rac-objetivos span { font-size: 13px; color: var(--texto-1); }
+.rac-objetivos em { font-style: normal; font-size: 12px; color: var(--texto-3); margin-top: 2px; }
+.rac-aprende { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e8); }
+.rac-aprende div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--e12) var(--e8); border-radius: var(--radio-m); background: var(--capa); border: 1px solid var(--vidrio-borde); }
+.rac-aprende div:last-child { background: var(--acento); border-color: var(--acento); }
+.rac-aprende span { font-size: 13px; color: var(--texto-2); }
+.rac-aprende b { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Diseño: sistemas y paleta */
+.rac-sistemas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e8); }
+.rac-sistema { display: flex; flex-direction: column; gap: 2px; }
+.rac-sistema__muestra { height: 86px; border-radius: var(--radio-m); background: var(--f); border: 1px solid var(--vidrio-borde); display: flex; align-items: flex-end; padding: var(--e12); margin-bottom: 6px; }
+.rac-sistema__muestra i { width: 100%; height: 14px; border-radius: var(--radio-boton); background: var(--a); }
+.rac-sistema b { font-size: 15px; }
+.rac-sistema span { font-size: 13px; color: var(--texto-2); }
+.rac-sistema code, .rac-paleta code, .rac-ia__tarea code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; color: var(--texto-3); }
+.rac-paleta { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e8); }
+.rac-paleta div { display: flex; flex-direction: column; gap: 2px; }
+.rac-paleta i { height: 48px; border-radius: var(--radio-s); border: 1px solid var(--vidrio-borde); margin-bottom: 4px; }
+.rac-paleta b { font-size: 13px; }
+
+/* IA: cada pedido con lo que recibe, devuelve, controla la app y qué pasa si falla */
+.rac-ia { display: flex; flex-direction: column; gap: var(--e12); }
+.rac-ia__tarea { padding: var(--e16); border-radius: var(--radio-m); border: 1px solid var(--acento-borde); background: var(--acento-suave); }
+.rac-ia__tarea header { display: flex; align-items: center; justify-content: space-between; gap: var(--e8); margin-bottom: var(--e8); }
+.rac-ia__tarea .ia__etiqueta { margin: 0; font-size: 14px; color: var(--texto-1); }
+.rac-ia__tarea .ia__etiqueta .icono { color: var(--acento-tinta); }
+.rac-ia__tarea dl { margin: 0; display: grid; grid-template-columns: 70px 1fr; gap: 6px var(--e12); }
+.rac-ia__tarea dt { font-size: 12px; font-weight: 700; color: var(--acento-tinta); padding-top: 1px; }
+.rac-ia__tarea dd { margin: 0; font-size: 14px; line-height: 1.4; color: var(--texto-1); }
+
+/* Versiones: tres tramos desplegables */
+.rac-tramo { border-bottom: 1px solid var(--linea); }
+.rac-tramo summary { list-style: none; min-height: 64px; display: flex; align-items: center; gap: var(--e12); cursor: pointer; }
+.rac-tramo summary::-webkit-details-marker { display: none; }
+.rac-tramo__n { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--oscuro); color: var(--acento); font-weight: 700; }
+.rac-tramo__textos { flex: 1; display: flex; flex-direction: column; }
+.rac-tramo__textos b { font-size: 17px; }
+.rac-tramo__textos span { font-size: 13px; color: var(--texto-2); }
+.rac-versiones { list-style: none; margin: 0 0 var(--e16); padding: 0 0 0 17px; border-left: 2px solid var(--acento-borde); margin-left: 17px; display: flex; flex-direction: column; gap: var(--e8); }
+.rac-versiones li { display: grid; grid-template-columns: 40px 1fr; gap: var(--e8); font-size: 14px; line-height: 1.4; }
+.rac-versiones b { color: var(--acento-tinta); font-variant-numeric: tabular-nums; }
+.rac-versiones span { color: var(--texto-2); }
+
+/* Cambios: capturas reales de cada versión, en fila deslizable */
+.rac-capturas { display: flex; gap: var(--e12); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--e24); margin: 0 calc(var(--e24) * -1); padding: var(--e4) var(--e24) var(--e8); scrollbar-width: none; }
+.rac-capturas::-webkit-scrollbar { display: none; }
+.rac-capturas figure { flex: none; width: 46%; max-width: 180px; margin: 0; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; }
+.rac-capturas img { width: 100%; height: auto; aspect-ratio: 360 / 780; object-fit: cover; object-position: top; border-radius: 18px; border: 1px solid var(--vidrio-borde); box-shadow: 0 8px 20px rgba(16,32,15,.12); background: var(--mapa-fondo); }
+.rac-capturas figcaption { font-size: 12px; color: var(--texto-2); line-height: 1.3; }
+.rac-capturas figcaption b { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; background: var(--marca-texto); color: var(--acento); font-size: 11px; }
+.rac-porque li { display: flex; flex-direction: column; gap: 2px; padding-left: var(--e12); border-left: 2px solid var(--acento-borde); }
+.rac-porque b { color: var(--acento-tinta); font-size: 13px; letter-spacing: .02em; }
+
+/* Meta */
+.rac-pendientes { margin: 0; padding-left: var(--e20); display: flex; flex-direction: column; gap: var(--e8); font-size: 15px; line-height: 1.4; color: var(--texto-2); }
+.rac-pendientes li::marker { color: var(--acento-tinta); }
+.rac-creditos { margin: var(--e8) 0 0; font-size: 12px; line-height: 1.5; color: var(--texto-3); }
